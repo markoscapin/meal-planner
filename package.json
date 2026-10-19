@@ -1,0 +1,20 @@
+{
+  "name": "pantry-planner",
+  "version": "1.0.0",
+  "description": "Self-hosted, mobile-first recipe planner with Claude-powered import, translation, suggestions and a smart shopping list.",
+  "private": true,
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "migrate": "node src/migrate.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "postgres": "3.4.5"
+  }
+}
