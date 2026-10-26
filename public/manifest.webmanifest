@@ -1,6 +1,6 @@
 {
-  "name": "Pantry Planner",
-  "short_name": "Pantry",
+  "name": "Meal Planner",
+  "short_name": "Meals",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#eef1ee",

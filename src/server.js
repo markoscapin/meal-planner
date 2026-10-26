@@ -67,7 +67,7 @@ export function createServer() {
       }
       // CSRF protection: state-changing API calls must come from this app's own scripts.
       if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
-        if (req.headers["x-requested-with"] !== "pantry-planner") throw new HttpError(403, "csrf", "Request blocked.");
+        if (req.headers["x-requested-with"] !== "meal-planner") throw new HttpError(403, "csrf", "Request blocked.");
         const origin = req.headers.origin;
         if (origin) {
           const host = config.trustProxy && req.headers["x-forwarded-host"] ? req.headers["x-forwarded-host"] : req.headers.host;
@@ -93,7 +93,7 @@ async function main() {
   assertConfig();
   await migrate();
   const server = createServer();
-  server.listen(config.port, () => console.log(`[pantry] listening on http://0.0.0.0:${config.port}`));
+  server.listen(config.port, () => console.log(`[meal-planner] listening on http://0.0.0.0:${config.port}`));
   const housekeeping = () => Promise.all([purgeExpiredSessions(), purgeOrphanPhotos()]).catch((e) => console.error("[housekeeping]", e.message));
   housekeeping();
   setInterval(housekeeping, 6 * 3600 * 1000).unref();

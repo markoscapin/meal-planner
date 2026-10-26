@@ -1,5 +1,5 @@
 {
-  "name": "pantry-planner",
+  "name": "meal-planner",
   "version": "1.0.0",
   "description": "Self-hosted, mobile-first recipe planner with Claude-powered import, translation, suggestions and a smart shopping list.",
   "private": true,

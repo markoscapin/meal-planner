@@ -9,7 +9,7 @@ import zlib from "node:zlib";
 import { config } from "../config.js";
 import { HttpError } from "../lib/http.js";
 
-const UA = "Mozilla/5.0 (compatible; PantryPlanner/1.0; +https://github.com/) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36";
+const UA = "Mozilla/5.0 (compatible; MealPlanner/1.0; +https://github.com/) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36";
 
 export function isPrivateIp(ip) {
   if (net.isIPv4(ip)) {

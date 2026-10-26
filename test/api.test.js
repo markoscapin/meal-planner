@@ -58,7 +58,7 @@ after(async () => {
 function client() {
   let cookie = "";
   return async (method, path, body, { raw, type, headers = {} } = {}) => {
-    const h = { "x-requested-with": "pantry-planner", ...headers };
+    const h = { "x-requested-with": "meal-planner", ...headers };
     if (cookie) h.cookie = cookie;
     let payload;
     if (raw) { payload = raw; h["content-type"] = type; } else if (body !== undefined) { payload = JSON.stringify(body); h["content-type"] = "application/json"; }

@@ -1,4 +1,4 @@
-/* Pantry Planner front end. Plain JS, no build step. Talks to the JSON API in /api. */
+/* Meal Planner front end. Plain JS, no build step. Talks to the JSON API in /api. */
 (function () {
 "use strict";
 const MEALS = ["breakfast", "lunch", "dinner"];
@@ -16,7 +16,7 @@ const photoUrl = (id) => "/api/photos/" + encodeURIComponent(id);
 
 /* ---------- API ---------- */
 async function api(method, path, body, raw) {
-  const opts = { method, credentials: "same-origin", headers: { "x-requested-with": "pantry-planner" } };
+  const opts = { method, credentials: "same-origin", headers: { "x-requested-with": "meal-planner" } };
   if (raw) { opts.body = raw; opts.headers["content-type"] = raw.type || "image/jpeg"; }
   else if (body !== undefined) { opts.body = JSON.stringify(body); opts.headers["content-type"] = "application/json"; }
   let res;
@@ -155,7 +155,7 @@ async function renderAuth() {
   const signup = authMode === "signup" && authOpts.signupOpen;
   app.innerHTML = `<div class="auth">
     <div class="authlang chips">${Object.keys(LANG_NAMES).map((l) => `<button class="chip" data-authlang="${l}" aria-pressed="${l === lang}">${LANG_NAMES[l]}</button>`).join("")}</div>
-    <div class="authbrand">${coverHTML({ name: "Pantry Planner", kind: "pasta" }, "cv-mini")}<div><h1>Pantry Planner</h1><div class="sub">${esc(t("auth_tagline"))}</div></div></div>
+    <div class="authbrand">${coverHTML({ name: "Meal Planner", kind: "pasta" }, "cv-mini")}<div><h1>Meal Planner</h1><div class="sub">${esc(t("auth_tagline"))}</div></div></div>
     <form class="panel" id="authf" novalidate>
       ${authOpts.signupOpen ? `<div class="seg" role="group"><button type="button" aria-pressed="${!signup}" data-authmode="signin">${esc(t("signin"))}</button><button type="button" aria-pressed="${signup}" data-authmode="signup">${esc(t("signup"))}</button></div>` : ""}
       ${signup && authOpts.firstUser ? `<p>${esc(t("first_user"))}</p>` : ""}

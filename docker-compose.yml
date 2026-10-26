@@ -3,9 +3,9 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-pantry}
+      POSTGRES_USER: ${POSTGRES_USER:-mealplanner}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-      POSTGRES_DB: ${POSTGRES_DB:-pantry}
+      POSTGRES_DB: ${POSTGRES_DB:-mealplanner}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -16,11 +16,11 @@ services:
 
   app:
     build: .
-    image: pantry-planner:latest
+    image: meal-planner:latest
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-pantry}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-pantry}
+      DATABASE_URL: postgres://${POSTGRES_USER:-mealplanner}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-mealplanner}
       PORT: "3000"
     depends_on:
       db:

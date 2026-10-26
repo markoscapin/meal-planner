@@ -8,7 +8,7 @@ function bool(v, dflt) {
 
 export const config = {
   port: parseInt(env.PORT || "3000", 10),
-  databaseUrl: env.DATABASE_URL || "postgres://pantry:pantry@localhost:5432/pantry",
+  databaseUrl: env.DATABASE_URL || "postgres://mealplanner:mealplanner@localhost:5432/mealplanner",
   // Used to encrypt stored API keys and sign nothing else. Must be long and random.
   appSecret: env.APP_SECRET || "",
   // Anyone can create an account while true. The very first account can always be created.

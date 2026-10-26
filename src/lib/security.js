@@ -27,7 +27,7 @@ export const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex")
 
 // AES-256-GCM for secrets at rest (users' Anthropic API keys).
 function aesKey(secret = config.appSecret) {
-  return crypto.createHash("sha256").update("pantry-planner:secrets:" + secret).digest();
+  return crypto.createHash("sha256").update("meal-planner:secrets:" + secret).digest();
 }
 
 export function encryptSecret(plain, secret) {

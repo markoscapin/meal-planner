@@ -1,4 +1,4 @@
-# Pantry Planner
+# Meal Planner
 
 A self-hosted, mobile-first recipe planner. Save recipes, plan breakfast, lunch and dinner across the week, and get a shopping list built from your plan. Claude adds the clever parts: importing recipes from any page or screenshot, translating, rescaling, swapping ingredients, swipeable suggestions, cooking from a photo of your fridge, auto-planning the week and tidying the shopping list by supermarket aisle.
 
@@ -33,9 +33,9 @@ Open http://localhost:3000. The first account you create becomes the admin. Afte
 The database lives in the `pgdata` Docker volume, and photos are stored in the database too, so one backup covers everything:
 
 ```bash
-docker compose exec db pg_dump -U pantry pantry > backup.sql
+docker compose exec db pg_dump -U mealplanner mealplanner > backup.sql
 # restore into a fresh install:
-docker compose exec -T db psql -U pantry pantry < backup.sql
+docker compose exec -T db psql -U mealplanner mealplanner < backup.sql
 ```
 
 ### Using it from your phone
@@ -43,7 +43,7 @@ docker compose exec -T db psql -U pantry pantry < backup.sql
 Put it behind HTTPS so phones treat it as a secure app (camera upload and "Add to Home Screen" work best that way). For example, with [Caddy](https://caddyserver.com) on the same server:
 
 ```
-pantry.example.com {
+meals.example.com {
   reverse_proxy localhost:3000
 }
 ```
@@ -86,7 +86,7 @@ Requires Node 22+ and a Postgres 14+ database.
 
 ```bash
 npm install
-export DATABASE_URL=postgres://pantry:pantry@localhost:5432/pantry
+export DATABASE_URL=postgres://mealplanner:mealplanner@localhost:5432/mealplanner
 export APP_SECRET=$(openssl rand -hex 32)
 export ALLOW_SIGNUP=true
 npm run dev        # restarts on file changes, http://localhost:3000
@@ -97,8 +97,8 @@ Migrations in `src/migrations` run automatically at start-up (`npm run migrate` 
 ### Tests
 
 ```bash
-createdb pantry_test
-TEST_DATABASE_URL=postgres://pantry:pantry@localhost:5432/pantry_test npm test
+createdb mealplanner_test
+TEST_DATABASE_URL=postgres://mealplanner:mealplanner@localhost:5432/mealplanner_test npm test
 ```
 
 The API tests wipe that database, start the server, and replace Claude and recipe websites with local fakes, so they spend no credits. Without `TEST_DATABASE_URL` only the unit tests run. CI runs both on every push and also builds the Docker image.

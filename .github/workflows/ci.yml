@@ -12,12 +12,12 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: pantry
-          POSTGRES_PASSWORD: pantry
-          POSTGRES_DB: pantry_test
+          POSTGRES_USER: mealplanner
+          POSTGRES_PASSWORD: mealplanner
+          POSTGRES_DB: mealplanner_test
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U pantry"
+          --health-cmd "pg_isready -U mealplanner"
           --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
@@ -27,10 +27,10 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm test
         env:
-          TEST_DATABASE_URL: postgres://pantry:pantry@localhost:5432/pantry_test
+          TEST_DATABASE_URL: postgres://mealplanner:mealplanner@localhost:5432/mealplanner_test
 
   docker:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t pantry-planner .
+      - run: docker build -t meal-planner .
