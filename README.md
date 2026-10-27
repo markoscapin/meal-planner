@@ -18,17 +18,26 @@ The UI is available in English, Italian and Japanese, works in light and dark mo
 
 ## Quick start (Docker)
 
-You need Docker with Compose.
+You need Docker with Compose on the server. Everything below runs in an SSH session, with no editor needed.
 
 ```bash
-git clone https://github.com/markoscapin/meal-planner.git
+git clone git@github.com:markoscapin/meal-planner.git
 cd meal-planner
 cp .env.example .env
-# Fill in .env: APP_SECRET (openssl rand -hex 32) and POSTGRES_PASSWORD
+# Fill in the two required secrets:
+sed -i "s/^APP_SECRET=.*/APP_SECRET=$(openssl rand -hex 32)/" .env
+sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env
 docker compose up -d --build
+docker compose logs -f app   # wait for "listening on ...:3000", then Ctrl+C
 ```
 
-Open http://localhost:3000. The first account you create becomes the admin. After that, sign-up is closed unless you set `ALLOW_SIGNUP=true`. To let family members in, set it to `true`, have them create accounts, then set it back to `false` and run `docker compose up -d` again.
+To try it before exposing it to the internet, open an SSH tunnel from your own computer and browse to http://localhost:3000 there:
+
+```bash
+ssh -L 3000:localhost:3000 you@your-server
+```
+
+The first account you create becomes the admin. After that, sign-up is closed unless you set `ALLOW_SIGNUP=true`. To let family members in, set it to `true`, have them create accounts, then set it back to `false` and run `docker compose up -d` again.
 
 The database lives in the `pgdata` Docker volume, and photos are stored in the database too, so one backup covers everything:
 
@@ -48,7 +57,7 @@ meals.example.com {
 }
 ```
 
-Then set `TRUST_PROXY=true` in `.env`. A [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) or [Tailscale](https://tailscale.com) works well if you'd rather not open ports.
+Then set `TRUST_PROXY=true` and `APP_BIND=127.0.0.1` in `.env` and run `docker compose up -d`, so the app is only reachable through the proxy. A [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) or [Tailscale](https://tailscale.com) works well if you'd rather not open ports.
 
 ## Claude
 
@@ -79,6 +88,17 @@ All settings are environment variables (see `.env.example`).
 | `COOKIE_SECURE` | `auto` | Secure cookies on HTTPS requests |
 | `SESSION_DAYS` | `60` | How long a sign-in lasts |
 | `APP_PORT` | `3000` | Host port in Compose |
+| `APP_BIND` | `0.0.0.0` | Host address the port is published on. Use `127.0.0.1` behind a reverse proxy or when you only reach it through an SSH tunnel |
+
+### Updating
+
+```bash
+cd meal-planner
+git pull
+docker compose up -d --build
+```
+
+Database migrations run automatically when the app starts.
 
 ## Development
 
