@@ -16,17 +16,17 @@ const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const BIG = 30 * 1024 * 1024;
 
 function limitAi(u) {
-  if (!aiLimit(u.id)) throw new HttpError(429, "rate_limited", "Too many Claude requests. Wait a minute.");
+  if (!aiLimit(u.id)) throw new HttpError(429, "rate_limited", "err_rate_claude");
 }
 
 function images(list) {
   if (!Array.isArray(list)) return [];
-  if (list.length > 5) throw new HttpError(400, "too_many_images", "Send up to 5 photos.");
+  if (list.length > 5) throw new HttpError(400, "too_many_images", "err_too_many_images", 5);
   return list.map((im) => {
     if (!im || !IMAGE_TYPES.includes(im.type) || typeof im.data !== "string" || !/^[A-Za-z0-9+/=]+$/.test(im.data)) {
-      throw new HttpError(400, "invalid_image", "One of the photos couldn't be read.");
+      throw new HttpError(400, "invalid_image", "err_invalid_image");
     }
-    if (im.data.length > 7_000_000) throw new HttpError(413, "too_large", "One of the photos is too large.");
+    if (im.data.length > 7_000_000) throw new HttpError(413, "too_large", "err_one_photo_too_large");
     return { type: im.type, data: im.data };
   });
 }
@@ -68,20 +68,20 @@ export function registerAiRoutes(r) {
   // Paste a link: read the page's structured recipe (no Claude needed), fall back to Claude.
   r.post("/api/import/url", async (ctx) => {
     const u = requireUser(ctx);
-    if (!importLimit(u.id)) throw new HttpError(429, "rate_limited", "Too many imports. Wait a minute.");
+    if (!importLimit(u.id)) throw new HttpError(429, "rate_limited", "err_rate_imports");
     const body = await readJson(ctx.req);
-    const url = safeUrl(str(body.url, { max: 2000, required: true, field: "Link" }));
-    if (!url) throw new HttpError(400, "bad_url", "That doesn't look like a web link.");
+    const url = safeUrl(str(body.url, { max: 2000, required: true, field: "field_link" }));
+    if (!url) throw new HttpError(400, "bad_url", "err_not_a_link");
     const page = await fetchUrl(url);
-    if (!/html|xml|text\/plain/i.test(page.type)) throw new HttpError(400, "not_a_page", "That link isn't a web page.");
+    if (!/html|xml|text\/plain/i.test(page.type)) throw new HttpError(400, "not_a_page", "err_not_a_page");
     const html = decodeHtml(page.body, page.type);
     let rec = parseRecipe(html, page.url);
     let via = "structured";
     if (!rec) {
-      try { resolveAi(u); } catch { throw new HttpError(422, "no_structured_recipe", "This page doesn't include a readable recipe. Add a Claude API key in Settings to read any page, or paste the text instead."); }
+      try { resolveAi(u); } catch { throw new HttpError(422, "no_structured_recipe", "err_no_structured"); }
       limitAi(u);
       const out = await askJson(u, P.extractPrompt({ text: pageText(html), url }));
-      if (!out || out.error || !out.name) throw new HttpError(422, "no_recipe", "No recipe found on that page.");
+      if (!out || out.error || !out.name) throw new HttpError(422, "no_recipe", "err_no_recipe_page");
       rec = { ...out, image: metaImage(html, page.url) };
       via = "claude";
     }
@@ -95,9 +95,9 @@ export function registerAiRoutes(r) {
     const body = await readJson(ctx.req, BIG);
     const text = str(body.text, { max: 80000 }) || "";
     const shots = images(body.images);
-    if (!text && !shots.length) throw new HttpError(400, "nothing_to_read", "Paste the recipe text or add screenshots first.");
+    if (!text && !shots.length) throw new HttpError(400, "nothing_to_read", "err_paste_first");
     const out = await askJson(u, P.extractPrompt({ text, url: safeUrl(body.url), shots: shots.length > 0 }), { images: shots });
-    if (!out || out.error || !out.name) throw new HttpError(422, "no_recipe", "No recipe found in that.");
+    if (!out || out.error || !out.name) throw new HttpError(422, "no_recipe", "no_recipe_found");
     let image = null;
     if (out.image && Array.isArray(out.image.box) && out.image.box.length === 4 && out.image.box.every((x) => Number.isFinite(Number(x)))) {
       image = { shot: Math.max(0, Math.min(shots.length - 1, parseInt(out.image.shot, 10) || 0)), box: out.image.box.map(Number) };
@@ -108,12 +108,12 @@ export function registerAiRoutes(r) {
   r.post("/api/ai/transform", async (ctx) => {
     const u = requireUser(ctx); limitAi(u);
     const body = await readJson(ctx.req);
-    if (!["translate", "scale", "swap"].includes(body.mode)) throw new HttpError(400, "invalid", "Unknown action.");
-    const value = str(body.value, { max: 300, required: true, field: "Option" });
+    if (!["translate", "scale", "swap"].includes(body.mode)) throw new HttpError(400, "invalid", "err_unknown_action");
+    const value = str(body.value, { max: 300, required: true, field: "field_option" });
     const [rec] = await sql`select * from recipes where user_id = ${u.id} and id = ${String(body.recipeId || "")}`;
-    if (!rec) throw new HttpError(404, "not_found", "That recipe no longer exists.");
+    if (!rec) throw new HttpError(404, "not_found", "err_recipe_gone");
     const out = draft(await askJson(u, P.transformPrompt(rec, body.mode, value), { maxTokens: 6000 }));
-    if (!out || !out.ingredients.length) throw new HttpError(502, "ai_bad_reply", "Claude's answer couldn't be read. Try again.");
+    if (!out || !out.ingredients.length) throw new HttpError(502, "ai_bad_reply", "err_garbled");
     if (!out.kind && rec.kind) out.kind = rec.kind;
     return { draft: out };
   });
@@ -124,31 +124,31 @@ export function registerAiRoutes(r) {
     const slots = (Array.isArray(body.slots) ? body.slots : []).slice(0, 21)
       .filter((s) => s && isDay(s.date) && MEALS.includes(s.meal))
       .map((s) => ({ date: s.date, weekday: String(s.weekday || "").slice(0, 3), meal: s.meal }));
-    if (!slots.length) throw new HttpError(400, "nothing_to_plan", "Those meals are already planned.");
+    if (!slots.length) throw new HttpError(400, "nothing_to_plan", "err_already_planned");
     const recipes = (await loadRecipes(u.id)).map((x) => ({ id: x.id, name: x.name, time: x.time_min, servings: x.servings, ingredients: (x.ingredients || []).slice(0, 8) }));
-    if (!recipes.length) throw new HttpError(400, "no_recipes", "Add a few recipes first.");
+    if (!recipes.length) throw new HttpError(400, "no_recipes", "err_no_recipes");
     const ids = new Set(recipes.map((x) => x.id));
     const out = await askJson(u, P.autoplanPrompt({ recipes, slots, already: arr(body.already, 30, 200), notes: str(body.notes, { max: 500 }) || "", lang: u.lang }));
     const plan = (Array.isArray(out && out.plan) ? out.plan : []).filter((x) => x && slots.some((s) => s.date === x.date && s.meal === x.meal) && ids.has(x.id))
       .map((x) => ({ date: x.date, meal: x.meal, id: x.id }));
-    if (!plan.length) throw new HttpError(502, "ai_bad_reply", "Claude's answer couldn't be read. Try again.");
+    if (!plan.length) throw new HttpError(502, "ai_bad_reply", "err_garbled");
     return { plan, note: out.note ? String(out.note).slice(0, 300) : "" };
   });
 
   r.post("/api/ai/tidy", async (ctx) => {
     const u = requireUser(ctx); limitAi(u);
     const body = await readJson(ctx.req);
-    if (!isDay(body.week)) throw new HttpError(400, "invalid", "Unknown week.");
+    if (!isDay(body.week)) throw new HttpError(400, "invalid", "err_unknown_week");
     const items = (Array.isArray(body.items) ? body.items : []).slice(0, 300).map((i) => ({
       text: String(i.text || "").slice(0, 300), times: Math.max(1, parseInt(i.times, 10) || 1), from: arr(i.from, 20, 200),
     })).filter((i) => i.text);
-    if (!items.length) throw new HttpError(400, "nothing_to_tidy", "The list is empty.");
+    if (!items.length) throw new HttpError(400, "nothing_to_tidy", "err_list_empty");
     const out = await askJson(u, P.tidyPrompt({ items, lang: u.lang }), { maxTokens: 6000 });
     const groups = (Array.isArray(out && out.groups) ? out.groups : []).map((g) => ({
       aisle: String((g && g.aisle) || "—").slice(0, 80),
       items: (Array.isArray(g && g.items) ? g.items : []).filter((i) => i && i.text).map((i) => ({ text: String(i.text).slice(0, 300), from: arr(i.from, 20, 200) })),
     })).filter((g) => g.items.length);
-    if (!groups.length) throw new HttpError(502, "ai_bad_reply", "Claude's answer couldn't be read. Try again.");
+    if (!groups.length) throw new HttpError(502, "ai_bad_reply", "err_garbled");
     const sig = str(body.sig, { max: 20000 }) || "";
     await sql`insert into smart_lists (user_id, week, sig, groups) values (${u.id}, ${body.week}, ${sig}, ${sql.json(groups)})
               on conflict (user_id, week) do update set sig = excluded.sig, groups = excluded.groups`;
@@ -161,7 +161,7 @@ export function registerAiRoutes(r) {
     const have = (await loadRecipes(u.id)).map((x) => x.name).slice(0, 80);
     const out = await askJson(u, P.suggestPrompt({ pref: str(body.pref, { max: 300 }) || "", have, skipped: (u.skipped || []).slice(-60), lang: u.lang }), { maxTokens: 8000 });
     const recipes = (Array.isArray(out && out.recipes) ? out.recipes : []).map((x) => draft(x)).filter((x) => x && x.ingredients.length && x.steps.length);
-    if (!recipes.length) throw new HttpError(502, "ai_bad_reply", "Claude's answer couldn't be read. Try again.");
+    if (!recipes.length) throw new HttpError(502, "ai_bad_reply", "err_garbled");
     return { recipes };
   });
 
@@ -170,7 +170,7 @@ export function registerAiRoutes(r) {
     const body = await readJson(ctx.req, BIG);
     const have = str(body.have, { max: 2000 }) || "";
     const shots = images(body.images);
-    if (!have && !shots.length) throw new HttpError(400, "nothing_to_read", "List a few things you have, or add a photo.");
+    if (!have && !shots.length) throw new HttpError(400, "nothing_to_read", "err_have_first");
     const rows = await loadRecipes(u.id);
     const ids = new Set(rows.map((x) => x.id));
     const out = await askJson(u, P.fridgePrompt({ have, hasImages: shots.length > 0, recipes: rows.map((x) => ({ id: x.id, name: x.name, ingredients: x.ingredients })), lang: u.lang }), { images: shots, maxTokens: 6000 });

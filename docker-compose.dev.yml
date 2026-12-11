@@ -1,0 +1,17 @@
+# Development overlay: runs the app from your working copy instead of the files
+# baked into the image. Edits to public/ show on the next browser reload; edits
+# to src/ restart the server automatically. No rebuild needed (only after
+# changing package.json).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+#
+# or put COMPOSE_FILE=docker-compose.yml:docker-compose.dev.yml in .env so a
+# plain `docker compose up -d` uses it on this machine.
+services:
+  app:
+    environment:
+      NODE_ENV: development
+    command: ["node", "--watch-path=src", "src/server.js"]
+    volumes:
+      - ./src:/app/src:ro
+      - ./public:/app/public:ro

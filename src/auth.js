@@ -44,7 +44,7 @@ export async function currentUser(req) {
 }
 
 export function requireUser(ctx) {
-  if (!ctx.user) throw new HttpError(401, "signed_out", "Please sign in.");
+  if (!ctx.user) throw new HttpError(401, "signed_out", "err_signed_out");
   return ctx.user;
 }
 

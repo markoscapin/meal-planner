@@ -1,0 +1,575 @@
+# Shopping catalog: Italiano
+# One item per line: id | category | name;synonym;synonym
+# The id links the same item across languages; the first name is the one shown.
+# After editing, run `npm run catalog` to refresh public/catalog/index.json (it bumps the version).
+onions|veg|Cipolle;cipolla
+red-onions|veg|Cipolle rosse;cipolla rossa
+spring-onions|veg|Cipollotti;cipollotto
+leeks|veg|Porri;porro
+shallots|veg|Scalogni;scalogno
+garlic|veg|Aglio
+ginger|veg|Zenzero
+potatoes|veg|Patate;patata
+sweet-potatoes|veg|Patate dolci;patata dolce;patate americane
+carrots|veg|Carote;carota
+tomatoes|veg|Pomodori;pomodoro
+cherry-tomatoes|veg|Pomodorini;pomodori ciliegini;pachino
+cucumbers|veg|Cetrioli;cetriolo
+zucchini|veg|Zucchine;zucchina
+eggplant|veg|Melanzane;melanzana
+bell-peppers|veg|Peperoni;peperone
+green-peppers|veg|Friggitelli;peperoni verdi
+chili-peppers|veg|Peperoncini;peperoncino
+lettuce|veg|Lattuga;insalata
+iceberg-lettuce|veg|Insalata iceberg
+romaine-lettuce|veg|Lattuga romana
+mixed-salad|veg|Insalata mista;misticanza
+rocket|veg|Rucola
+spinach|veg|Spinaci
+baby-spinach|veg|Spinacini
+kale|veg|Cavolo riccio;cavolo nero
+swiss-chard|veg|Bietole;bieta;erbette
+cabbage|veg|Cavolo cappuccio;cavolo
+red-cabbage|veg|Cavolo rosso
+savoy-cabbage|veg|Verza
+chinese-cabbage|veg|Cavolo cinese
+bok-choy|veg|Pak choi;cavolo cinese pak choi
+komatsuna|veg|Komatsuna
+broccoli|veg|Broccoli
+broccolini|veg|Broccoletti;cime di rapa
+cauliflower|veg|Cavolfiore
+brussels-sprouts|veg|Cavolini di Bruxelles
+asparagus|veg|Asparagi
+green-beans|veg|Fagiolini
+snow-peas|veg|Taccole
+sugar-snap-peas|veg|Piselli dolci;taccole snap
+celery|veg|Sedano
+fennel|veg|Finocchio;finocchi
+artichokes|veg|Carciofi;carciofo
+beetroot|veg|Barbabietole;barbabietola
+radishes|veg|Ravanelli;ravanello
+daikon|veg|Daikon;ravanello bianco
+turnips|veg|Rape;rapa
+pumpkin|veg|Zucca
+butternut-squash|veg|Zucca butternut;zucca violina
+corn|veg|Mais;pannocchie
+peas|veg|Piselli
+edamame|veg|Edamame
+bean-sprouts|veg|Germogli di soia
+avocado|veg|Avocado
+mushrooms|veg|Funghi;champignon
+button-mushrooms|veg|Champignon
+shiitake-mushrooms|veg|Funghi shiitake
+enoki-mushrooms|veg|Funghi enoki
+shimeji-mushrooms|veg|Funghi shimeji
+maitake-mushrooms|veg|Funghi maitake
+king-oyster-mushrooms|veg|Cardoncelli;funghi pleurotus
+porcini-mushrooms|veg|Funghi porcini;porcini
+dried-porcini|veg|Porcini secchi
+lotus-root|veg|Radice di loto
+burdock-root|veg|Bardana
+taro|veg|Taro
+yam|veg|Igname
+okra|veg|Okra
+bamboo-shoots|veg|Germogli di bambù
+shiso-leaves|veg|Shiso;perilla
+mizuna|veg|Mizuna
+watercress|veg|Crescione
+endive|veg|Indivia;cicoria
+radicchio|veg|Radicchio
+puntarelle|veg|Puntarelle
+cime-di-rapa|veg|Cime di rapa
+olives|veg|Olive
+green-olives|veg|Olive verdi
+black-olives|veg|Olive nere
+capers|veg|Capperi
+sun-dried-tomatoes|veg|Pomodori secchi
+pickles|veg|Cetriolini sottaceto
+jalapenos|veg|Jalapeño
+horseradish|veg|Rafano;cren
+wasabi|veg|Wasabi
+kimchi|veg|Kimchi
+umeboshi|veg|Umeboshi
+japanese-pickles|veg|Sottaceti giapponesi
+apples|fruit|Mele;mela
+pears|fruit|Pere;pera
+bananas|fruit|Banane;banana
+oranges|fruit|Arance;arancia
+mandarins|fruit|Mandarini;clementine
+lemons|fruit|Limoni;limone
+limes|fruit|Lime
+grapefruit|fruit|Pompelmo
+yuzu|fruit|Yuzu
+grapes|fruit|Uva
+strawberries|fruit|Fragole;fragola
+blueberries|fruit|Mirtilli
+raspberries|fruit|Lamponi
+blackberries|fruit|More
+mixed-berries|fruit|Frutti di bosco
+cherries|fruit|Ciliegie
+peaches|fruit|Pesche;pesca
+nectarines|fruit|Pesche noci
+apricots|fruit|Albicocche
+plums|fruit|Prugne;susine
+kiwis|fruit|Kiwi
+mangoes|fruit|Mango
+pineapple|fruit|Ananas
+melon|fruit|Melone
+watermelon|fruit|Anguria;cocomero
+figs|fruit|Fichi
+persimmons|fruit|Cachi;kaki
+pomegranate|fruit|Melograno
+papaya|fruit|Papaya
+passion-fruit|fruit|Frutto della passione;maracuja
+coconut|fruit|Cocco
+dates|fruit|Datteri
+raisins|fruit|Uvetta;uva passa
+dried-apricots|fruit|Albicocche secche
+dried-figs|fruit|Fichi secchi
+prunes|fruit|Prugne secche
+dried-cranberries|fruit|Mirtilli rossi secchi
+basil|herbs|Basilico
+parsley|herbs|Prezzemolo
+coriander|herbs|Coriandolo
+mint|herbs|Menta
+rosemary|herbs|Rosmarino
+thyme|herbs|Timo
+sage|herbs|Salvia
+oregano|herbs|Origano
+marjoram|herbs|Maggiorana
+dill|herbs|Aneto
+chives|herbs|Erba cipollina
+bay-leaves|herbs|Alloro;foglie di alloro
+tarragon|herbs|Dragoncello
+lemongrass|herbs|Citronella;lemongrass
+mitsuba|herbs|Mitsuba
+milk|dairy|Latte
+whole-milk|dairy|Latte intero
+semi-skimmed-milk|dairy|Latte parzialmente scremato
+skimmed-milk|dairy|Latte scremato
+lactose-free-milk|dairy|Latte senza lattosio
+oat-milk|dairy|Latte d'avena;bevanda d'avena
+soy-milk|dairy|Latte di soia;bevanda di soia
+almond-milk|dairy|Latte di mandorla
+coconut-milk|dairy|Latte di cocco
+butter|dairy|Burro
+unsalted-butter|dairy|Burro non salato
+cream|dairy|Panna;panna fresca;panna da montare
+cooking-cream|dairy|Panna da cucina
+sour-cream|dairy|Panna acida
+creme-fraiche|dairy|Crème fraîche
+yogurt|dairy|Yogurt
+greek-yogurt|dairy|Yogurt greco
+eggs|dairy|Uova;uovo
+parmesan|dairy|Parmigiano;parmigiano reggiano
+grana-padano|dairy|Grana Padano;grana
+pecorino|dairy|Pecorino;pecorino romano
+mozzarella|dairy|Mozzarella
+buffalo-mozzarella|dairy|Mozzarella di bufala
+burrata|dairy|Burrata
+ricotta|dairy|Ricotta
+mascarpone|dairy|Mascarpone
+gorgonzola|dairy|Gorgonzola
+provolone|dairy|Provolone
+scamorza|dairy|Scamorza
+fontina|dairy|Fontina
+taleggio|dairy|Taleggio
+stracchino|dairy|Stracchino;crescenza
+feta|dairy|Feta
+cheddar|dairy|Cheddar
+gouda|dairy|Gouda
+emmental|dairy|Emmental
+gruyere|dairy|Gruviera;groviera
+brie|dairy|Brie
+camembert|dairy|Camembert
+goat-cheese|dairy|Formaggio di capra;caprino
+halloumi|dairy|Halloumi
+cream-cheese|dairy|Formaggio spalmabile;philadelphia
+cottage-cheese|dairy|Fiocchi di latte
+grated-cheese|dairy|Formaggio grattugiato
+shredded-cheese|dairy|Formaggio a fette;formaggio filante
+sliced-cheese|dairy|Sottilette;formaggio a fette
+plant-based-yogurt|dairy|Yogurt vegetale
+chicken|meat|Pollo
+chicken-breast|meat|Petto di pollo
+chicken-thighs|meat|Cosce di pollo;sovracosce di pollo
+chicken-wings|meat|Ali di pollo
+whole-chicken|meat|Pollo intero
+ground-chicken|meat|Macinato di pollo
+turkey|meat|Tacchino
+turkey-breast|meat|Petto di tacchino
+beef|meat|Manzo
+ground-beef|meat|Macinato di manzo;carne macinata
+mixed-mince|meat|Macinato misto
+steak|meat|Bistecca
+sirloin|meat|Controfiletto;lombata
+beef-fillet|meat|Filetto di manzo
+stewing-beef|meat|Spezzatino di manzo
+thinly-sliced-beef|meat|Fettine di manzo
+veal|meat|Vitello
+pork|meat|Maiale
+pork-chops|meat|Braciole di maiale;costolette di maiale
+pork-loin|meat|Lonza di maiale
+pork-belly|meat|Pancia di maiale
+ground-pork|meat|Macinato di maiale
+thinly-sliced-pork|meat|Fettine di maiale
+pork-ribs|meat|Costine di maiale
+lamb|meat|Agnello
+lamb-chops|meat|Costolette d'agnello
+duck|meat|Anatra
+rabbit|meat|Coniglio
+sausages|meat|Salsicce;salsiccia
+frankfurters|meat|Würstel
+bacon|meat|Bacon
+pancetta|meat|Pancetta
+guanciale|meat|Guanciale
+prosciutto|meat|Prosciutto crudo
+ham|meat|Prosciutto cotto
+salami|meat|Salame
+mortadella|meat|Mortadella
+bresaola|meat|Bresaola
+speck|meat|Speck
+chorizo|meat|Chorizo
+nduja|meat|'Nduja
+meatballs|meat|Polpette
+burgers|meat|Hamburger
+liver|meat|Fegato
+salmon|fish|Salmone
+smoked-salmon|fish|Salmone affumicato
+tuna|fish|Tonno
+sashimi-tuna|fish|Tonno per sashimi
+cod|fish|Merluzzo
+salt-cod|fish|Baccalà
+sea-bass|fish|Branzino;spigola
+sea-bream|fish|Orata
+mackerel|fish|Sgombro
+sardines|fish|Sardine
+anchovies|fish|Acciughe;alici
+swordfish|fish|Pesce spada
+trout|fish|Trota
+sole|fish|Sogliola
+yellowtail|fish|Ricciola
+horse-mackerel|fish|Sugarello
+pacific-saury|fish|Costardella
+eel|fish|Anguilla
+shrimp|fish|Gamberi;gamberetti
+king-prawns|fish|Mazzancolle;gamberoni
+squid|fish|Calamari
+octopus|fish|Polpo
+cuttlefish|fish|Seppie
+mussels|fish|Cozze
+clams|fish|Vongole
+scallops|fish|Capesante
+oysters|fish|Ostriche
+crab|fish|Granchio
+lobster|fish|Aragosta;astice
+salmon-roe|fish|Uova di salmone
+cod-roe|fish|Uova di merluzzo
+whitebait|fish|Bianchetti
+fish-cakes|fish|Kamaboko
+bonito-flakes|fish|Fiocchi di bonito
+dried-sardines|fish|Sardine essiccate
+bread|bakery|Pane
+sliced-bread|bakery|Pane in cassetta
+wholemeal-bread|bakery|Pane integrale
+sourdough|bakery|Pane a lievitazione naturale;pane di pasta madre
+baguette|bakery|Baguette
+ciabatta|bakery|Ciabatta
+focaccia|bakery|Focaccia
+rolls|bakery|Panini;rosette
+burger-buns|bakery|Panini per hamburger
+pita-bread|bakery|Pane pita
+tortillas|bakery|Tortillas;piadine
+piadina|bakery|Piadina
+breadsticks|bakery|Grissini
+crackers|bakery|Crackers
+breadcrumbs|bakery|Pangrattato
+panko|bakery|Panko
+croissants|bakery|Cornetti;brioche
+pizza-dough|bakery|Pasta per pizza;impasto pizza
+puff-pastry|bakery|Pasta sfoglia
+shortcrust-pastry|bakery|Pasta frolla;pasta brisée
+pasta|grains|Pasta
+spaghetti|grains|Spaghetti
+penne|grains|Penne
+fusilli|grains|Fusilli
+rigatoni|grains|Rigatoni
+linguine|grains|Linguine
+tagliatelle|grains|Tagliatelle
+pappardelle|grains|Pappardelle
+farfalle|grains|Farfalle
+orecchiette|grains|Orecchiette
+paccheri|grains|Paccheri
+bucatini|grains|Bucatini
+lasagne-sheets|grains|Lasagne
+gnocchi|grains|Gnocchi
+tortellini|grains|Tortellini
+ravioli|grains|Ravioli
+fresh-pasta|grains|Pasta fresca
+wholewheat-pasta|grains|Pasta integrale
+gluten-free-pasta|grains|Pasta senza glutine
+rice|grains|Riso
+japanese-rice|grains|Riso giapponese
+arborio-rice|grains|Riso arborio;riso carnaroli;riso per risotti
+basmati-rice|grains|Riso basmati
+jasmine-rice|grains|Riso jasmine;riso thai
+brown-rice|grains|Riso integrale
+glutinous-rice|grains|Riso glutinoso
+cooked-rice-packs|grains|Riso precotto
+udon|grains|Udon
+soba|grains|Soba
+ramen-noodles|grains|Noodles ramen
+somen|grains|Somen
+rice-noodles|grains|Spaghetti di riso;noodles di riso
+egg-noodles|grains|Noodles all'uovo
+instant-noodles|grains|Noodles istantanei
+couscous|grains|Cous cous;couscous
+bulgur|grains|Bulgur
+quinoa|grains|Quinoa
+barley|grains|Orzo perlato
+farro|grains|Farro
+polenta|grains|Polenta;farina di mais
+oats|grains|Fiocchi d'avena;avena
+granola|grains|Granola
+muesli|grains|Muesli
+cornflakes|grains|Cereali;corn flakes
+mochi|grains|Mochi
+chickpeas|legumes|Ceci
+lentils|legumes|Lenticchie
+red-lentils|legumes|Lenticchie rosse
+cannellini-beans|legumes|Fagioli cannellini
+borlotti-beans|legumes|Fagioli borlotti
+kidney-beans|legumes|Fagioli rossi
+black-beans|legumes|Fagioli neri
+broad-beans|legumes|Fave
+split-peas|legumes|Piselli secchi
+soybeans|legumes|Soia;semi di soia
+adzuki-beans|legumes|Fagioli azuki
+tofu|legumes|Tofu
+firm-tofu|legumes|Tofu compatto
+silken-tofu|legumes|Tofu morbido;tofu vellutato
+fried-tofu|legumes|Tofu fritto
+natto|legumes|Natto
+tempeh|legumes|Tempeh
+hummus|legumes|Hummus
+canned-tomatoes|canned|Pelati;pomodori pelati
+chopped-tomatoes|canned|Polpa di pomodoro;pomodori a pezzi
+passata|canned|Passata di pomodoro;passata
+tomato-paste|canned|Concentrato di pomodoro
+canned-tuna|canned|Tonno in scatola
+canned-chickpeas|canned|Ceci in scatola
+canned-beans|canned|Fagioli in scatola
+canned-corn|canned|Mais in scatola
+coconut-cream|canned|Crema di cocco
+canned-sardines|canned|Sardine in scatola
+canned-mackerel|canned|Sgombro in scatola
+pesto|canned|Pesto;pesto alla genovese
+pasta-sauce|canned|Sugo pronto;salsa per pasta
+stock|canned|Brodo
+chicken-stock|canned|Brodo di pollo
+vegetable-stock|canned|Brodo vegetale
+beef-stock|canned|Brodo di carne
+stock-cubes|canned|Dadi;dado da brodo
+dashi|canned|Brodo dashi
+curry-roux|canned|Curry giapponese in panetti
+stew-roux|canned|Preparato per stufato
+jam|canned|Marmellata;confettura
+honey|canned|Miele
+peanut-butter|canned|Burro di arachidi
+chocolate-spread|canned|Crema spalmabile;nutella
+maple-syrup|canned|Sciroppo d'acero
+olive-oil|oils|Olio d'oliva
+extra-virgin-olive-oil|oils|Olio extravergine d'oliva;olio evo
+vegetable-oil|oils|Olio di semi;olio di girasole
+sesame-oil|oils|Olio di sesamo
+coconut-oil|oils|Olio di cocco
+rapeseed-oil|oils|Olio di colza
+vinegar|oils|Aceto
+white-wine-vinegar|oils|Aceto di vino bianco
+red-wine-vinegar|oils|Aceto di vino rosso
+balsamic-vinegar|oils|Aceto balsamico
+apple-cider-vinegar|oils|Aceto di mele
+rice-vinegar|oils|Aceto di riso
+soy-sauce|sauces|Salsa di soia
+light-soy-sauce|sauces|Salsa di soia chiara
+mirin|sauces|Mirin
+cooking-sake|sauces|Sake da cucina
+miso|sauces|Miso
+white-miso|sauces|Miso bianco
+ponzu|sauces|Ponzu
+tonkatsu-sauce|sauces|Salsa tonkatsu
+worcestershire-sauce|sauces|Salsa Worcestershire
+oyster-sauce|sauces|Salsa di ostriche
+fish-sauce|sauces|Salsa di pesce
+hoisin-sauce|sauces|Salsa hoisin
+teriyaki-sauce|sauces|Salsa teriyaki
+mentsuyu|sauces|Mentsuyu
+sriracha|sauces|Sriracha
+chili-oil|sauces|Olio al peperoncino
+gochujang|sauces|Gochujang
+doubanjiang|sauces|Pasta di fagioli piccante
+tahini|sauces|Tahina;tahini
+ketchup|sauces|Ketchup
+mayonnaise|sauces|Maionese
+japanese-mayonnaise|sauces|Maionese giapponese
+mustard|sauces|Senape
+dijon-mustard|sauces|Senape di Digione
+hot-sauce|sauces|Salsa piccante;tabasco
+bbq-sauce|sauces|Salsa barbecue
+salad-dressing|sauces|Condimento per insalata
+curry-paste|sauces|Pasta di curry
+salt|spices|Sale
+sea-salt|spices|Sale marino
+coarse-salt|spices|Sale grosso
+black-pepper|spices|Pepe nero;pepe
+white-pepper|spices|Pepe bianco
+salt-and-pepper|spices|Sale e pepe
+chili-flakes|spices|Peperoncino in fiocchi;peperoncino secco
+shichimi-togarashi|spices|Shichimi
+paprika|spices|Paprika
+smoked-paprika|spices|Paprika affumicata
+cumin|spices|Cumino
+coriander-seeds|spices|Coriandolo in polvere;semi di coriandolo
+turmeric|spices|Curcuma
+curry-powder|spices|Curry in polvere
+garam-masala|spices|Garam masala
+cinnamon|spices|Cannella
+nutmeg|spices|Noce moscata
+cloves|spices|Chiodi di garofano
+cardamom|spices|Cardamomo
+star-anise|spices|Anice stellato
+fennel-seeds|spices|Semi di finocchio
+saffron|spices|Zafferano
+ginger-powder|spices|Zenzero in polvere
+garlic-powder|spices|Aglio in polvere
+onion-powder|spices|Cipolla in polvere
+dried-oregano|spices|Origano secco
+italian-herbs|spices|Erbe aromatiche miste;erbe di Provenza
+vanilla|spices|Vaniglia;estratto di vaniglia
+sansho-pepper|spices|Pepe sansho
+msg|spices|Glutammato
+flour|baking|Farina;farina 00
+bread-flour|baking|Farina 0;farina di forza;manitoba
+wholemeal-flour|baking|Farina integrale
+semolina|baking|Semola rimacinata;semola
+potato-starch|baking|Fecola di patate
+cornstarch|baking|Amido di mais;maizena
+rice-flour|baking|Farina di riso
+tempura-flour|baking|Farina per tempura
+okonomiyaki-flour|baking|Farina per okonomiyaki
+sugar|baking|Zucchero
+brown-sugar|baking|Zucchero di canna
+icing-sugar|baking|Zucchero a velo
+baking-powder|baking|Lievito per dolci;lievito chimico
+baking-soda|baking|Bicarbonato
+yeast|baking|Lievito di birra;lievito secco
+cocoa-powder|baking|Cacao amaro;cacao in polvere
+dark-chocolate|baking|Cioccolato fondente
+chocolate-chips|baking|Gocce di cioccolato
+gelatin|baking|Gelatina;colla di pesce
+agar|baking|Agar agar
+condensed-milk|baking|Latte condensato
+ladyfingers|baking|Savoiardi
+chocolate|sweets|Cioccolato
+milk-chocolate|sweets|Cioccolato al latte
+biscuits|sweets|Biscotti
+crisps|sweets|Patatine
+popcorn|sweets|Popcorn
+ice-cream|sweets|Gelato
+candy|sweets|Caramelle
+cake|sweets|Torta
+snack-bars|sweets|Barrette
+rice-crackers|sweets|Cracker di riso
+almonds|nuts|Mandorle
+walnuts|nuts|Noci
+hazelnuts|nuts|Nocciole
+pistachios|nuts|Pistacchi
+cashews|nuts|Anacardi
+peanuts|nuts|Arachidi
+pine-nuts|nuts|Pinoli
+pecans|nuts|Noci pecan
+mixed-nuts|nuts|Frutta secca mista
+sesame-seeds|nuts|Semi di sesamo;sesamo
+black-sesame-seeds|nuts|Sesamo nero
+sunflower-seeds|nuts|Semi di girasole
+pumpkin-seeds|nuts|Semi di zucca
+chia-seeds|nuts|Semi di chia
+flaxseeds|nuts|Semi di lino
+nori|nuts|Alga nori
+wakame|nuts|Alga wakame
+kombu|nuts|Alga kombu
+hijiki|nuts|Hijiki
+frozen-peas|frozen|Piselli surgelati
+frozen-spinach|frozen|Spinaci surgelati
+frozen-vegetables|frozen|Verdure surgelate
+frozen-berries|frozen|Frutti di bosco surgelati
+frozen-fish|frozen|Pesce surgelato
+frozen-shrimp|frozen|Gamberi surgelati
+fish-fingers|frozen|Bastoncini di pesce
+frozen-pizza|frozen|Pizza surgelata
+frozen-dumplings|frozen|Ravioli cinesi surgelati;gyoza
+frozen-fries|frozen|Patatine surgelate
+frozen-udon|frozen|Udon surgelati
+ice|frozen|Ghiaccio
+water|drinks|Acqua
+sparkling-water|drinks|Acqua frizzante;acqua gassata
+coffee|drinks|Caffè
+coffee-beans|drinks|Caffè in grani
+ground-coffee|drinks|Caffè macinato
+coffee-pods|drinks|Capsule caffè;cialde
+instant-coffee|drinks|Caffè solubile
+tea|drinks|Tè
+green-tea|drinks|Tè verde
+matcha|drinks|Tè matcha;matcha
+barley-tea|drinks|Tè d'orzo
+herbal-tea|drinks|Tisana;infuso
+orange-juice|drinks|Succo d'arancia;spremuta
+apple-juice|drinks|Succo di mela
+juice|drinks|Succo di frutta
+soft-drinks|drinks|Bibite;cola
+beer|drinks|Birra
+red-wine|drinks|Vino rosso
+white-wine|drinks|Vino bianco
+prosecco|drinks|Prosecco;spumante
+sake|drinks|Sake
+shochu|drinks|Shochu
+whisky|drinks|Whisky
+gin|drinks|Gin
+vodka|drinks|Vodka
+rum|drinks|Rum
+marsala|drinks|Marsala
+toilet-paper|household|Carta igienica
+paper-towels|household|Carta da cucina;scottex
+tissues|household|Fazzoletti
+dish-soap|household|Detersivo per piatti
+dishwasher-tablets|household|Pastiglie lavastoviglie
+laundry-detergent|household|Detersivo per lavatrice;detersivo bucato
+fabric-softener|household|Ammorbidente
+bleach|household|Candeggina;varechina
+all-purpose-cleaner|household|Sgrassatore;detergente multiuso
+sponges|household|Spugne
+trash-bags|household|Sacchi della spazzatura;sacchetti immondizia
+aluminium-foil|household|Carta stagnola;alluminio
+cling-film|household|Pellicola trasparente
+baking-paper|household|Carta forno
+freezer-bags|household|Sacchetti gelo
+light-bulbs|household|Lampadine
+batteries|household|Pile;batterie
+candles|household|Candele
+toothpaste|care|Dentifricio
+toothbrush|care|Spazzolino
+shampoo|care|Shampoo
+conditioner|care|Balsamo
+shower-gel|care|Bagnoschiuma;docciaschiuma
+soap|care|Sapone
+deodorant|care|Deodorante
+razors|care|Rasoi;lamette
+cotton-pads|care|Dischetti di cotone
+sunscreen|care|Crema solare
+hand-cream|care|Crema mani
+plasters|care|Cerotti
+painkillers|care|Antidolorifici;paracetamolo
+diapers|care|Pannolini
+baby-wipes|care|Salviette umidificate
+sanitary-pads|care|Assorbenti
+pet-food|care|Cibo per animali;crocchette

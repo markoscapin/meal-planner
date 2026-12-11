@@ -1,0 +1,85 @@
+{
+ "plan": {
+  "breakfast": "ex2",
+  "dinner": "ex1"
+ },
+ "recipes": [
+  {
+   "id": "ex1",
+   "name": "Lemon garlic pasta",
+   "time": 20,
+   "servings": 2,
+   "ingredients": [
+    "200 g spaghetti",
+    "3 cloves garlic",
+    "1 lemon",
+    "40 g parmesan",
+    "2 tbsp olive oil",
+    "Black pepper"
+   ],
+   "steps": [
+    "Boil the pasta in salted water.",
+    "Gently fry sliced garlic in the oil.",
+    "Toss pasta with garlic, lemon zest and juice, and parmesan.",
+    "Loosen with a splash of pasta water and season."
+   ]
+  },
+  {
+   "id": "ex2",
+   "name": "Overnight oats",
+   "time": 5,
+   "servings": 1,
+   "ingredients": [
+    "50 g rolled oats",
+    "120 ml milk",
+    "2 tbsp yogurt",
+    "1 tsp honey",
+    "Handful of berries"
+   ],
+   "steps": [
+    "Stir oats, milk, yogurt and honey in a jar.",
+    "Chill overnight.",
+    "Top with berries in the morning."
+   ]
+  },
+  {
+   "id": "ex3",
+   "name": "Chicken rice bowl",
+   "time": 30,
+   "servings": 2,
+   "ingredients": [
+    "2 chicken thighs",
+    "150 g rice",
+    "1 cucumber",
+    "2 tbsp soy sauce",
+    "1 tsp sesame oil",
+    "2 spring onions"
+   ],
+   "steps": [
+    "Cook the rice.",
+    "Pan-fry the chicken until golden, then slice.",
+    "Toss with soy sauce and sesame oil.",
+    "Serve over rice with cucumber and spring onion."
+   ]
+  },
+  {
+   "id": "ex4",
+   "name": "Tomato lentil soup",
+   "time": 35,
+   "servings": 4,
+   "ingredients": [
+    "200 g red lentils",
+    "1 can chopped tomatoes",
+    "1 onion",
+    "2 carrots",
+    "1 L vegetable stock",
+    "1 tsp cumin"
+   ],
+   "steps": [
+    "Soften chopped onion and carrot.",
+    "Add cumin, lentils, tomatoes and stock.",
+    "Simmer 25 minutes and blend if you like."
+   ]
+  }
+ ]
+}

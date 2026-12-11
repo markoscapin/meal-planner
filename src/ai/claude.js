@@ -10,7 +10,7 @@ export function resolveAi(user) {
     try { key = decryptSecret(user.ai_key_enc); } catch { key = null; }
   }
   if (!key) key = config.anthropicApiKey || null;
-  if (!key) throw new HttpError(400, "ai_not_configured", "Add your Anthropic API key in Settings to use Claude features.");
+  if (!key) throw new HttpError(400, "ai_not_configured", "need_claude");
   const model = config.models.includes(user.ai_model) ? user.ai_model : config.defaultModel;
   return { key, model };
 }
@@ -26,7 +26,7 @@ export function parseJsonReply(text) {
   for (const t of tries) {
     try { return JSON.parse(t); } catch { /* next */ }
   }
-  throw new HttpError(502, "ai_bad_reply", "Claude's answer couldn't be read. Try again.");
+  throw new HttpError(502, "ai_bad_reply", "err_garbled");
 }
 
 /**
@@ -55,22 +55,22 @@ export async function askJson(user, prompt, { images = [], maxTokens = 4096 } = 
       signal: AbortSignal.timeout(120_000),
     });
   } catch {
-    throw new HttpError(502, "ai_unavailable", "Couldn't reach Claude. Try again in a moment.");
+    throw new HttpError(502, "ai_unavailable", "err_ai_unreachable");
   }
   let data = null;
   try { data = await res.json(); } catch { /* ignore */ }
   if (!res.ok) {
     const msg = (data && data.error && data.error.message) || "";
-    if (res.status === 401 || res.status === 403) throw new HttpError(400, "ai_key_invalid", "Your Anthropic API key was rejected. Check it in Settings.");
-    if (res.status === 429) throw new HttpError(429, "ai_rate_limited", "Claude is busy or your API limit was reached. Wait a minute and try again.");
-    if (/credit balance/i.test(msg)) throw new HttpError(402, "ai_no_credit", "Your Anthropic account is out of credit. Top it up in the Claude Console.");
-    if (res.status === 404 || /model/i.test(msg)) throw new HttpError(400, "ai_model_unavailable", "That Claude model isn't available to your key. Pick another in Settings.");
-    if (res.status === 413) throw new HttpError(413, "too_large", "That was too much to send. Use fewer or smaller photos.");
-    throw new HttpError(502, "ai_unavailable", "Claude couldn't answer right now. Try again.");
+    if (res.status === 401 || res.status === 403) throw new HttpError(400, "ai_key_invalid", "err_ai_key_invalid");
+    if (res.status === 429) throw new HttpError(429, "ai_rate_limited", "err_ai_rate");
+    if (/credit balance/i.test(msg)) throw new HttpError(402, "ai_no_credit", "err_ai_no_credit");
+    if (res.status === 404 || /model/i.test(msg)) throw new HttpError(400, "ai_model_unavailable", "err_ai_model");
+    if (res.status === 413) throw new HttpError(413, "too_large", "err_too_much");
+    throw new HttpError(502, "ai_unavailable", "err_ai_unavailable");
   }
   const text = (data.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
   if (data.stop_reason === "max_tokens") {
-    try { return parseJsonReply(text); } catch { throw new HttpError(502, "ai_truncated", "Claude's answer was cut off. Try asking for less."); }
+    try { return parseJsonReply(text); } catch { throw new HttpError(502, "ai_truncated", "err_ai_truncated"); }
   }
   return parseJsonReply(text);
 }

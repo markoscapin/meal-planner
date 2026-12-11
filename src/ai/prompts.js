@@ -1,7 +1,7 @@
 // Prompt builders. Every prompt asks for one JSON shape the routes validate.
 import { KINDS } from "../routes/recipes.js";
 
-export const LANG_NAME = { en: "English", it: "Italian", ja: "Japanese" };
+import { promptLanguage } from "../packs.js";
 const SHAPE = `{"name":"Lemon pasta","kind":"pasta","time":25,"servings":2,"ingredients":["200 g spaghetti","1 lemon"],"steps":["Boil the pasta.","Toss with lemon."]}`;
 const KIND_LINE = `"kind" is one of: ${KINDS.join(", ")}.`;
 const j = (v) => JSON.stringify(v);
@@ -31,7 +31,7 @@ Empty slots: ${j(slots)}
 Already planned this week: ${j(already)}
 Notes from the cook: ${notes || "none"}
 Fit the meal type (breakfast recipes for breakfast), avoid repeating a recipe on consecutive days, and prefer quick recipes where the notes ask. Reuse recipes only if there aren't enough.
-Write the "note" in ${LANG_NAME[lang]}.
+Write the "note" in ${promptLanguage(lang)}.
 Reply with only JSON: {"plan":[{"date":"2026-10-16","meal":"dinner","id":"<recipe id>"}],"note":"one short sentence about the plan"}`;
 }
 
@@ -39,7 +39,7 @@ export function tidyPrompt({ items, lang }) {
   return `Turn this shopping list into a tidy one for a supermarket trip.
 Items (text, how many recipes use it, which recipes): ${j(items)}
 Merge the same ingredient into one line and add up the quantities (e.g. "1 onion" + "2 onions" = "3 onions"). Keep units sensible. Skip water. Group by supermarket aisle (produce, meat and fish, dairy and eggs, bakery, pantry, spices, frozen, other), in the order you'd walk a store.
-Write the aisle names and the item lines in ${LANG_NAME[lang]}; keep the recipe names in "from" exactly as given.
+Write the aisle names and the item lines in ${promptLanguage(lang)}; keep the recipe names in "from" exactly as given.
 Reply with only JSON: {"groups":[{"aisle":"Produce","items":[{"text":"3 onions","from":["Soup","Curry"]}]}]}`;
 }
 
@@ -48,7 +48,7 @@ export function suggestPrompt({ pref, have, skipped, lang }) {
 Preferences: ${pref || "none given, so vary the cuisines and keep them realistic for a weeknight or weekend"}.
 They already have these, so don't repeat them: ${j(have)}
 They skipped these before, so avoid them and anything too similar: ${j(skipped)}
-Each needs complete ingredients with quantities and clear steps. ${KIND_LINE} Write all text in ${LANG_NAME[lang]}.
+Each needs complete ingredients with quantities and clear steps. ${KIND_LINE} Write all text in ${promptLanguage(lang)}.
 Reply with only JSON: {"recipes":[{"name":"","kind":"other","pitch":"one short sentence on why it's worth making","time":30,"servings":2,"ingredients":["..."],"steps":["..."]}]}`;
 }
 
@@ -56,6 +56,6 @@ export function fridgePrompt({ have, hasImages, recipes, lang }) {
   return `${hasImages ? 'The attached photos show the cook\'s fridge, pantry or ingredients. First list every food ingredient you can clearly see in "seen" (short names, no guesses about hidden items).\n' : ""}${have ? "The cook also says they have: " + have + "\n" : ""}Assume they also have basics: salt, pepper, oil, water.
 Their saved recipes: ${j(recipes)}
 Pick up to 4 saved recipes that best use what they have (skip ones that need many missing ingredients), and suggest 2 new recipes that use mostly what they have. ${KIND_LINE}
-Write "seen", "uses", "missing" and the new recipes in ${LANG_NAME[lang]}.
+Write "seen", "uses", "missing" and the new recipes in ${promptLanguage(lang)}.
 Reply with only JSON: {"seen":["eggs","spinach"],"matches":[{"id":"<recipe id>","uses":["eggs"],"missing":["parmesan"]}],"ideas":[{"name":"","kind":"other","pitch":"one short sentence","time":20,"servings":2,"ingredients":["..."],"steps":["..."]}]}`;
 }

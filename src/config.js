@@ -25,6 +25,8 @@ export const config = {
   // Only for local development/tests: lets link import fetch private-network addresses.
   allowPrivateFetch: bool(env.ALLOW_PRIVATE_FETCH, false),
   sessionDays: parseInt(env.SESSION_DAYS || "60", 10),
+  // Account pictures from gravatar.com (fetched by the server). "off" turns it off for everyone.
+  gravatar: (env.GRAVATAR || "on").toLowerCase() !== "off",
 };
 
 export function assertConfig() {
