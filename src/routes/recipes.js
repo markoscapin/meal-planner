@@ -5,7 +5,8 @@ import { requireUser } from "../auth.js";
 import { examplesFor } from "../packs.js";
 
 export const KINDS = ["pasta", "rice", "soup", "salad", "fish", "meat", "egg", "dessert", "bread", "breakfast", "other"];
-const MEALS = ["breakfast", "lunch", "dinner"];
+// Plan slots. The side-dish slots are shown only to accounts that turn side dishes on.
+const MEALS = ["breakfast", "lunch", "lunch_side", "dinner", "dinner_side"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function recipeOut(r) {
@@ -13,6 +14,8 @@ export function recipeOut(r) {
     id: r.id, name: r.name, kind: r.kind || undefined, time: r.time_min || "", servings: r.servings || "",
     ingredients: r.ingredients || [], steps: r.steps || [], source: r.source || "",
     photo: r.photo_id || undefined, example: r.example || undefined,
+    stepPhotos: Array.isArray(r.step_photos) && r.step_photos.some(Boolean) ? r.step_photos : undefined,
+    video: r.video ? { status: r.video.status, id: r.video.id || undefined } : undefined,
   };
 }
 
@@ -66,14 +69,16 @@ async function ownPhoto(userId, photoId) {
 export async function releasePhoto(userId, photoId) {
   if (!photoId) return;
   await sql`delete from photos p where p.id = ${photoId} and p.user_id = ${userId}
-            and not exists (select 1 from recipes r where r.photo_id = p.id)
+            and not exists (select 1 from recipes r where r.photo_id = p.id or r.step_photos ? p.id::text)
             and not exists (select 1 from shopping_photos sp where sp.photo_id = p.id)
             and not exists (select 1 from users u where u.avatar_photo_id = p.id or u.gravatar_photo_id = p.id)`;
 }
 
 export async function purgeOrphanPhotos() {
+  await sql`delete from videos v where v.created_at < now() - interval '1 day'
+            and not exists (select 1 from recipes r where r.video->>'id' = v.id::text)`;
   await sql`delete from photos p where p.created_at < now() - interval '1 day'
-            and not exists (select 1 from recipes r where r.photo_id = p.id)
+            and not exists (select 1 from recipes r where r.photo_id = p.id or r.step_photos ? p.id::text)
             and not exists (select 1 from shopping_photos sp where sp.photo_id = p.id)
             and not exists (select 1 from users u where u.avatar_photo_id = p.id or u.gravatar_photo_id = p.id)`;
 }
@@ -137,21 +142,28 @@ export function registerRecipeRoutes(r) {
     const body = await readJson(ctx.req);
     const data = cleanRecipeInput(body);
     const photo = await ownPhoto(u.id, body.photo);
-    const [old] = await sql`select photo_id from recipes where user_id = ${u.id} and id = ${ctx.params.id}`;
+    const [old] = await sql`select photo_id, steps, step_photos from recipes where user_id = ${u.id} and id = ${ctx.params.id}`;
     if (!old) throw new HttpError(404, "not_found", "err_recipe_gone");
+    // Step pictures belong to the steps they were made for: new steps, no pictures.
+    const stepsChanged = JSON.stringify(old.steps || []) !== JSON.stringify(data.steps);
     const [row] = await sql`
       update recipes set name = ${data.name}, kind = ${data.kind}, time_min = ${data.time_min}, servings = ${data.servings},
         ingredients = ${sql.json(data.ingredients)}, steps = ${sql.json(data.steps)}, source = ${data.source},
-        photo_id = ${photo}, example = false, updated_at = now()
+        photo_id = ${photo}, example = false, updated_at = now()${stepsChanged ? sql`, step_photos = '[]'::jsonb` : sql``}
       where user_id = ${u.id} and id = ${ctx.params.id} returning *`;
     if (old.photo_id && old.photo_id !== photo) await releasePhoto(u.id, old.photo_id);
+    if (stepsChanged) for (const id of old.step_photos || []) await releasePhoto(u.id, id);
     return { recipe: recipeOut(row) };
   });
 
   r.delete("/api/recipes/:id", async (ctx) => {
     const u = requireUser(ctx);
-    const [old] = await sql`delete from recipes where user_id = ${u.id} and id = ${ctx.params.id} returning photo_id`;
-    if (old) await releasePhoto(u.id, old.photo_id);
+    const [old] = await sql`delete from recipes where user_id = ${u.id} and id = ${ctx.params.id} returning photo_id, step_photos, video`;
+    if (old) {
+      await releasePhoto(u.id, old.photo_id);
+      for (const id of old.step_photos || []) await releasePhoto(u.id, id);
+      if (old.video && old.video.id) await sql`delete from videos where id = ${old.video.id} and user_id = ${u.id}`;
+    }
     return { ok: true };
   });
 

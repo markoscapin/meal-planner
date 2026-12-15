@@ -2,18 +2,29 @@ import { sql } from "../db.js";
 import { HttpError, readJson, str, isDay } from "../lib/http.js";
 import { rateLimiter } from "../lib/security.js";
 import { requireUser } from "../auth.js";
-import { askJson, resolveAi } from "../ai/claude.js";
+import { askJson, resolveAi } from "../ai/llm.js";
 import * as P from "../ai/prompts.js";
-import { KINDS, safeUrl } from "./recipes.js";
+import { KINDS, safeUrl, releasePhoto, recipeOut } from "./recipes.js";
 import { fetchUrl, decodeHtml } from "../import/fetch.js";
 import { parseRecipe, pageText, metaImage } from "../import/parse.js";
 import { storePhoto } from "./photos.js";
+import { liveSession } from "../ai/media.js";
+import { premiumStatus, premiumImage, premiumStartVideo, premiumVideoStatus, premiumDownload } from "../premium.js";
 
 const MEALS = ["breakfast", "lunch", "dinner"];
 const aiLimit = rateLimiter({ windowMs: 60_000, max: 20 });
 const importLimit = rateLimiter({ windowMs: 60_000, max: 15 });
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const BIG = 30 * 1024 * 1024;
+
+const imageLimit = rateLimiter({ windowMs: 60_000, max: 30 });
+const VIDEO_GIVE_UP = 20 * 60 * 1000; // a video still not done after this is reported as failed
+
+async function ownRecipe(u, id) {
+  const [rec] = await sql`select * from recipes where user_id = ${u.id} and id = ${String(id || "")}`;
+  if (!rec) throw new HttpError(404, "not_found", "err_recipe_gone");
+  return rec;
+}
 
 function limitAi(u) {
   if (!aiLimit(u.id)) throw new HttpError(429, "rate_limited", "err_rate_claude");
@@ -78,12 +89,12 @@ export function registerAiRoutes(r) {
     let rec = parseRecipe(html, page.url);
     let via = "structured";
     if (!rec) {
-      try { resolveAi(u); } catch { throw new HttpError(422, "no_structured_recipe", "err_no_structured"); }
+      try { await resolveAi(u); } catch { throw new HttpError(422, "no_structured_recipe", "err_no_structured"); }
       limitAi(u);
       const out = await askJson(u, P.extractPrompt({ text: pageText(html), url }));
       if (!out || out.error || !out.name) throw new HttpError(422, "no_recipe", "err_no_recipe_page");
       rec = { ...out, image: metaImage(html, page.url) };
-      via = "claude";
+      via = "ai";
     }
     const photo = await importImage(u.id, rec.image);
     return { draft: draft(rec, { source: url }), photo, via };
@@ -108,7 +119,7 @@ export function registerAiRoutes(r) {
   r.post("/api/ai/transform", async (ctx) => {
     const u = requireUser(ctx); limitAi(u);
     const body = await readJson(ctx.req);
-    if (!["translate", "scale", "swap"].includes(body.mode)) throw new HttpError(400, "invalid", "err_unknown_action");
+    if (body.mode !== "translate") throw new HttpError(400, "invalid", "err_unknown_action");
     const value = str(body.value, { max: 300, required: true, field: "field_option" });
     const [rec] = await sql`select * from recipes where user_id = ${u.id} and id = ${String(body.recipeId || "")}`;
     if (!rec) throw new HttpError(404, "not_found", "err_recipe_gone");
@@ -116,6 +127,88 @@ export function registerAiRoutes(r) {
     if (!out || !out.ingredients.length) throw new HttpError(502, "ai_bad_reply", "err_garbled");
     if (!out.kind && rec.kind) out.kind = rec.kind;
     return { draft: out };
+  });
+
+  // Ask about a recipe. { recipeId, question, history: [{q, a}] } → { answer, draft? } (draft: a changed recipe).
+  r.post("/api/ai/ask", async (ctx) => {
+    const u = requireUser(ctx); limitAi(u);
+    const body = await readJson(ctx.req);
+    const question = str(body.question, { max: 1000, required: true, field: "field_question" });
+    const history = (Array.isArray(body.history) ? body.history : []).slice(-6)
+      .filter((h) => h && typeof h.q === "string" && typeof h.a === "string").map((h) => ({ q: h.q.slice(0, 1000), a: h.a.slice(0, 3000) }));
+    const [rec] = await sql`select * from recipes where user_id = ${u.id} and id = ${String(body.recipeId || "")}`;
+    if (!rec) throw new HttpError(404, "not_found", "err_recipe_gone");
+    const out = await askJson(u, P.askPrompt({ recipe: rec, question, history, lang: u.lang }), { maxTokens: 6000 });
+    const answer = out && typeof out.answer === "string" ? out.answer.trim().slice(0, 4000) : "";
+    if (!answer) throw new HttpError(502, "ai_bad_reply", "err_garbled");
+    const d = out.recipe ? draft(out.recipe) : null;
+    if (d && d.ingredients.length && !d.kind && rec.kind) d.kind = rec.kind;
+    return { answer, draft: d && d.ingredients.length ? d : null };
+  });
+
+  // What this server's premium subscription includes (step pictures, recipe videos).
+  r.get("/api/premium", async (ctx) => { requireUser(ctx); return await premiumStatus({ fresh: ctx.url.searchParams.get("fresh") === "1" }); });
+
+  // A picture for one step (premium): { recipeId, step } → { photo, stepPhotos }. One request per step, so each answers in time.
+  r.post("/api/ai/step-image", async (ctx) => {
+    const u = requireUser(ctx);
+    if (!imageLimit(u.id)) throw new HttpError(429, "rate_limited", "err_rate_claude");
+    const body = await readJson(ctx.req);
+    const rec = await ownRecipe(u, body.recipeId);
+    const i = Number(body.step), steps = rec.steps || [];
+    if (!Number.isInteger(i) || i < 0 || i >= steps.length) throw new HttpError(400, "invalid", "err_unknown_action");
+    const { buf } = await premiumImage(P.stepImagePrompt(rec, i));
+    const photo = await storePhoto(u.id, buf);
+    // Re-read: another step may have finished meanwhile. Only keep it if the steps are still the same.
+    const [cur] = await sql`select steps, step_photos from recipes where user_id = ${u.id} and id = ${rec.id}`;
+    if (!cur || JSON.stringify(cur.steps) !== JSON.stringify(steps)) { await releasePhoto(u.id, photo); throw new HttpError(409, "conflict", "err_recipe_changed"); }
+    const list = Array.from({ length: steps.length }, (_, k) => (cur.step_photos || [])[k] || null), old = list[i];
+    list[i] = photo;
+    const [row] = await sql`update recipes set step_photos = ${sql.json(list)} where user_id = ${u.id} and id = ${rec.id} returning *`;
+    if (old) await releasePhoto(u.id, old);
+    return { photo, recipe: recipeOut(row) };
+  });
+
+  // Recipe video (premium): POST starts one (or returns the one in progress); GET checks on it and stores it when it's ready.
+  r.post("/api/ai/video", async (ctx) => {
+    const u = requireUser(ctx); limitAi(u);
+    const body = await readJson(ctx.req);
+    const rec = await ownRecipe(u, body.recipeId);
+    if (rec.video && rec.video.status === "pending" && Date.now() - Date.parse(rec.video.at) < VIDEO_GIVE_UP) return { recipe: recipeOut(rec) };
+    const job = await premiumStartVideo(P.videoPrompt(rec));
+    const [row] = await sql`update recipes set video = ${sql.json({ status: "pending", job, at: new Date().toISOString(), id: rec.video && rec.video.id || null })}
+      where user_id = ${u.id} and id = ${rec.id} returning *`;
+    return { recipe: recipeOut(row) };
+  });
+  r.get("/api/ai/video/:id", async (ctx) => {
+    const u = requireUser(ctx);
+    const rec = await ownRecipe(u, ctx.params.id);
+    const v = rec.video;
+    if (!v || v.status !== "pending") return { recipe: recipeOut(rec) };
+    let next;
+    if (Date.now() - Date.parse(v.at) > VIDEO_GIVE_UP) next = { ...v, status: "failed", error: "timeout" };
+    else {
+      const st = await premiumVideoStatus(v.job);
+      if (st.status === "pending") return { recipe: recipeOut(rec) };
+      if (st.status === "failed") next = { ...v, status: "failed" };
+      else {
+        const { buf, mime } = await premiumDownload(st.url);
+        const [vid] = await sql`insert into videos (user_id, mime, data) values (${u.id}, ${mime}, ${buf}) returning id`;
+        if (v.id) await sql`delete from videos where id = ${v.id} and user_id = ${u.id}`;
+        next = { status: "done", id: vid.id, at: v.at };
+      }
+    }
+    const [row] = await sql`update recipes set video = ${sql.json(next)} where user_id = ${u.id} and id = ${rec.id} returning *`;
+    return { recipe: recipeOut(row) };
+  });
+
+  // Live cooking session: a short-lived key the browser uses to connect to the provider directly.
+  r.post("/api/ai/live", async (ctx) => {
+    const u = requireUser(ctx); limitAi(u);
+    const body = await readJson(ctx.req);
+    const rec = await ownRecipe(u, body.recipeId);
+    const step = Math.max(0, Math.min((rec.steps || []).length - 1, Number(body.step) || 0));
+    return await liveSession(u, P.livePrompt({ recipe: rec, step, lang: u.lang }));
   });
 
   r.post("/api/ai/autoplan", async (ctx) => {

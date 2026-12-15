@@ -2,6 +2,12 @@
 (function () {
 "use strict";
 const MEALS = ["breakfast", "lunch", "dinner"];
+// The meals the account shows (Settings), and the slots in the plan: with side dishes on, lunch and dinner each
+// get a side-dish slot right after them.
+const SIDES = new Set(["lunch_side", "dinner_side"]);
+const mealsOn = () => (me && me.meals) || ["breakfast", "lunch", "dinner"];
+const mainMeals = () => MEALS.filter((m) => mealsOn().includes(m));
+const slots = () => { const on = mealsOn(), out = []; for (const m of mainMeals()) { out.push(m); if (m !== "breakfast" && on.includes("sides")) out.push(m + "_side"); } return out; };
 const MAX_PHOTOS = 5;
 
 /* ---------- helpers ---------- */
@@ -43,6 +49,10 @@ const fail = (e) => toast(errMsg(e));
 /* ---------- state ---------- */
 const todayKey = key(new Date());
 let me = null;
+// Premium (step pictures, recipe videos), from this server's subscription. Loaded after sign-in.
+let premium = { state: "none", features: [] };
+const hasPremium = (f) => premium.state === "active" && premium.features.includes(f);
+async function loadPremium(fresh) { try { premium = await api("GET", "/api/premium" + (fresh ? "?fresh=1" : "")); } catch { /* keep the last answer */ } }
 let state = { recipes: [], plan: {}, checked: {}, smart: {}, extras: {}, overrides: {}, itemPhotos: {}, skipped: [] };
 let ui = { tab: "week", weekStart: startOfWeek(new Date()), selected: todayKey, query: "", fridgePhotos: [] };
 try { const tb = localStorage.getItem("pp_tab"); if (tb) ui.tab = tb; } catch (e) { /* ignore */ }
@@ -226,6 +236,7 @@ function avatarHTML(u, size) {
 }
 function render() {
   document.documentElement.lang = lang;
+  setAiName(me && me.ai && me.ai.name);
   if (!me) return renderAuth();
   nav.hidden = false;
   app.dataset.view = ui.page || ui.tab;
@@ -270,7 +281,7 @@ async function renderAuth() {
       let r;
       if (signup) { body.name = document.getElementById("a-name").value.trim(); body.lang = lang; r = await api("POST", "/api/auth/register", body); }
       else r = await api("POST", "/api/auth/login", body);
-      me = r.user; await useAccountLang(me.lang); authOpts = null; await loadState(); render();
+      me = r.user; await useAccountLang(me.lang); authOpts = null; await Promise.all([loadState(), loadPremium()]); render();
     } catch (ex) { err.textContent = errMsg(ex); err.hidden = false; btn.disabled = false; }
   });
 }
@@ -283,26 +294,26 @@ function weekBodyHTML() {
   let days = "";
   for (let i = 0; i < 7; i++) {
     const d = addDays(ws, i), k = key(d), p = state.plan[k] || {};
-    const n = MEALS.filter((m) => p[m] && recipeById(p[m])).length;
+    const n = slots().filter((m) => p[m] && recipeById(p[m])).length;
     days += `<button class="day${k === todayKey ? " today" : ""}${k === ui.selected ? " sel" : ""}" data-day="${k}" aria-label="${esc(t("day_aria", md(d), n))}"><span class="dw">${esc(wdShort(d))}</span><span class="dn">${d.getDate()}</span><span class="dots">${"<i></i>".repeat(n)}</span></button>`;
   }
   const sd = new Date(ui.selected + "T00:00:00"), p = state.plan[ui.selected] || {};
   const label = ui.selected === todayKey ? t("today") : wdLong(sd);
   let meals = "";
-  for (const m of MEALS) {
-    const r = p[m] && recipeById(p[m]);
-    meals += r ? `<button class="slot" data-slot="${m}"><span class="mt">${esc(mealName(m))}</span>${coverHTML(r, "cv-mini")}<span class="mv">${esc(r.name)}<br><span class="meta">${esc(metaLine(r))}</span></span></button>`
-      : `<button class="slot empty" data-slot="${m}"><span class="mt">${esc(mealName(m))}</span><span class="mv">${esc(t("add_recipe_slot"))}</span></button>`;
+  for (const m of slots()) {
+    const r = p[m] && recipeById(p[m]), side = SIDES.has(m) ? " side" : "";
+    meals += r ? `<button class="slot${side}" data-slot="${m}"><span class="mt">${esc(mealName(m))}</span>${coverHTML(r, "cv-mini")}<span class="mv">${esc(r.name)}<br><span class="meta">${esc(metaLine(r))}</span></span></button>`
+      : `<button class="slot empty${side}" data-slot="${m}"><span class="mt">${esc(mealName(m))}</span><span class="mv">${esc(t("add_recipe_slot"))}</span></button>`;
   }
   // Desktop: the whole week at once (CSS shows this instead of the day strip from 1180px up).
   let grid = "";
   for (let i = 0; i < 7; i++) {
     const d = addDays(ws, i), k = key(d), dp = state.plan[k] || {};
     grid += `<div class="wcol${k === todayKey ? " today" : ""}${k === ui.selected ? " sel" : ""}"><div class="wch"><span class="dw">${esc(wdShort(d))}</span><span class="dn">${d.getDate()}</span></div>`;
-    for (const m of MEALS) {
-      const r = dp[m] && recipeById(dp[m]);
-      grid += r ? `<button class="wslot" data-slot="${m}" data-slotday="${k}">${coverHTML(r, "cv-wk")}<span class="mt">${esc(mealName(m))}</span><span class="wn">${esc(r.name)}</span></button>`
-        : `<button class="wslot empty" data-slot="${m}" data-slotday="${k}" aria-label="${esc(mealName(m) + " · " + t("add_recipe_slot"))}"><span class="mt">${esc(mealName(m))}</span><span class="plus">+</span></button>`;
+    for (const m of slots()) {
+      const r = dp[m] && recipeById(dp[m]), side = SIDES.has(m) ? " side" : "";
+      grid += r ? `<button class="wslot${side}" data-slot="${m}" data-slotday="${k}">${coverHTML(r, "cv-wk")}<span class="mt">${esc(mealName(m))}</span><span class="wn">${esc(r.name)}</span></button>`
+        : `<button class="wslot empty${side}" data-slot="${m}" data-slotday="${k}" aria-label="${esc(mealName(m) + " · " + t("add_recipe_slot"))}"><span class="mt">${esc(mealName(m))}</span><span class="plus">+</span></button>`;
     }
     grid += `</div>`;
   }
@@ -421,7 +432,7 @@ function shoppingItems() {
   const map = new Map(), range = shopRange();
   for (let i = 0; i < range.days; i++) {
     const p = state.plan[key(addDays(range.from, i))] || {};
-    for (const m of MEALS) {
+    for (const m of slots()) {
       const r = p[m] && recipeById(p[m]); if (!r) continue;
       for (const ing of r.ingredients || []) {
         const k = ing.trim().toLowerCase(); if (!k) continue;
@@ -849,9 +860,24 @@ function closeSheet() {
 const loadingHTML = (msg) => `<div class="loading"><span class="spin"></span>${esc(msg)}</div>`;
 
 // Settings page (opened from your picture in the header): account, language and configuration.
+// Settings card: what this server's Premium subscription includes. Only the server owner can change it (SUBSCRIPTION_KEY).
+function premiumCardHTML() {
+  const p = premium, s = p.state, u = p.usage || {};
+  const line = (kind, label) => u[kind] ? `<li>${esc(label)}: ${esc(t("premium_used", u[kind].used, u[kind].limit))}</li>` : "";
+  const body = s === "active"
+    ? `<p class="sub" style="margin-top:0">${esc(t("premium_active", p.plan || t("premium")))}${p.renewsAt ? " " + esc(t("premium_renews", new Date(p.renewsAt).toLocaleDateString(LOCALE[lang] || lang, { day: "numeric", month: "long", year: "numeric" }))) : ""}</p>
+       <ul class="plist">${line("images", t("act_images"))}${line("videos", t("cook_video"))}</ul>`
+    : `<p class="sub" style="margin-top:0">${esc(t("premium_intro"))}</p><p>${esc(t(s === "invalid" ? "premium_invalid" : s === "inactive" ? "premium_inactive" : s === "unreachable" ? "premium_unreachable" : "premium_none"))}</p>
+       <p class="hint">${esc(t("premium_owner"))}</p>`;
+  const url = p.manageUrl || p.subscribeUrl;
+  return `<section class="glass setcard" aria-labelledby="set-prem">
+      <h2 id="set-prem">${esc(t("premium"))} ${s === "active" ? `<span class="pbadge on">${esc(t("premium_on"))}</span>` : ""}</h2>${body}
+      <div class="actions">${url ? `<a class="linkbtn ${s === "active" ? "ghost" : "primary"}" href="${esc(url)}" target="_blank" rel="noopener">${esc(t(s === "none" ? "premium_get" : "premium_manage"))}</a>` : ""}<button class="ghost" id="s-prem-check">${esc(t("premium_check"))}</button></div>
+    </section>`;
+}
 function renderSettings() {
-  const ai = me.ai, av = me.avatar || {};
-  const status = ai.hasOwnKey ? t("claude_status_own", ai.last4) : ai.householdKey ? t("claude_status_house") : t("claude_status_none");
+  const ai = me.ai, av = me.avatar || {}, cur = ai.providers.find((p) => p.id === ai.provider);
+  const status = cur.hasOwnKey ? t("claude_status_own", cur.last4) : cur.householdKey ? t("claude_status_house") : t("claude_status_none", cur.vendor);
   const CAM = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>`;
   const PIC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg>`;
   const source = av.source === "photo" ? t("avatar_from_photo") : av.source === "gravatar" ? t("avatar_from_gravatar") : t("avatar_initials");
@@ -875,6 +901,12 @@ function renderSettings() {
       </details>
       <div class="actions"><button class="ghost danger" data-act="signout">${esc(t("signout"))}</button></div>
     </section>
+    <section class="glass setcard" aria-labelledby="set-plan">
+      <h2 id="set-plan">${esc(t("planner_title"))}</h2>
+      <h3 class="settings-h" style="margin-top:0">${esc(t("meals_title"))}</h3>
+      <p class="sub" style="margin:0 0 8px">${esc(t("meals_hint"))}</p>
+      ${["breakfast", "lunch", "dinner", "sides"].map((m) => `<label class="switchrow"><input type="checkbox" data-mealon="${m}" ${mealsOn().includes(m) ? "checked" : ""}><span><b>${esc(m === "sides" ? t("side_dishes") : mealName(m))}</b>${m === "sides" ? `<span class="hint">${esc(t("side_dishes_hint"))}</span>` : ""}</span></label>`).join("")}
+    </section>
     <section class="glass setcard" aria-labelledby="set-lang">
       <h2 id="set-lang">${esc(t("lang_title"))}</h2>
       <p class="hint" style="margin-top:0">${esc(t("pack_intro"))}</p>
@@ -882,14 +914,18 @@ function renderSettings() {
     </section>
     <section class="glass setcard" aria-labelledby="set-cfg">
       <h2 id="set-cfg">${esc(t("config_title"))}</h2>
-      <h3 class="settings-h" style="margin-top:0">Claude</h3>
-      <p class="sub" style="margin:0 0 10px">${esc(status)}</p>
-      <div class="field"><label for="s-key">${esc(t("api_key"))}</label><input id="s-key" type="password" autocomplete="off" spellcheck="false" placeholder="${esc(ai.hasOwnKey ? t("api_key_ph_replace") : "sk-ant-…")}">
-        <span class="hint">${esc(t("api_key_hint"))}</span></div>
-      <div class="field"><label for="s-model">${esc(t("model"))}</label><select id="s-model">${me.models.map((m) => `<option value="${esc(m)}" ${m === ai.model ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></div>
-      <div class="actions"><button class="primary" id="s-ai-save">${esc(t("save_claude"))}</button>${ai.hasOwnKey ? `<button class="ghost danger" id="s-ai-rm">${esc(t("remove_key"))}</button>` : ""}</div>
-      <span class="danger" id="s-ai-err" hidden></span>
+      <h3 class="settings-h" style="margin-top:0">${esc(t("ai_provider"))}</h3>
+      <div class="seg aiseg" role="radiogroup" aria-label="${esc(t("ai_provider"))}">${ai.providers.map((p) => `<button role="radio" aria-checked="${p.id === ai.provider}" aria-pressed="${p.id === ai.provider}" data-aiprov="${esc(p.id)}">${esc(p.name)}${p.ready ? `<span class="aiok" aria-label="${esc(t("ai_ready"))}"></span>` : ""}</button>`).join("")}</div>
+      <p class="sub" style="margin:10px 0">${esc(status)}</p>
+      <div class="field"><label for="s-key">${esc(t("api_key", cur.vendor))}</label><input id="s-key" type="password" autocomplete="off" spellcheck="false" placeholder="${esc(cur.hasOwnKey ? t("api_key_ph_replace") : cur.keyHint + "…")}">
+        <span class="hint">${esc(t("api_key_hint", cur.console))}</span></div>
+      ${cur.ready && cur.models.length
+        ? `<div class="field"><label for="s-model">${esc(t("model"))}</label><select id="s-model">${cur.models.map((m) => `<option value="${esc(m)}" ${m === cur.model ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></div>`
+        : `<p class="hint" style="margin:0 0 12px">${esc(t("models_after_key"))}</p>`}
+      <div class="actions"><button class="primary" id="s-ai-test">${esc(t("test_connection"))}</button><button class="primary" id="s-ai-save" hidden>${esc(t("save_claude"))}</button>${cur.hasOwnKey ? `<button class="ghost danger" id="s-ai-rm">${esc(t("remove_key"))}</button>` : ""}</div>
+      <span class="aimsg" id="s-ai-err" role="status" hidden></span>
     </section>
+    ${premiumCardHTML()}
   </div>`;
   mountLanguages(document.getElementById("packBody"));
   // account picture
@@ -904,6 +940,13 @@ function renderSettings() {
   }
   const rm = document.getElementById("av-rm");
   if (rm) rm.onclick = async () => { try { await setAvatar({ photo: null }); } catch (e) { fail(e); } };
+  // Meals: switching one saves at once. At least one of breakfast, lunch and dinner stays on.
+  document.querySelectorAll("[data-mealon]").forEach((box) => { box.onchange = async () => {
+    const want = [...document.querySelectorAll("[data-mealon]")].filter((b) => b.checked).map((b) => b.dataset.mealon);
+    if (!want.some((m) => MEALS.includes(m))) { box.checked = true; toast(t("err_meals_need_one")); return; }
+    try { me = (await api("PATCH", "/api/me", { meals: want })).user; }
+    catch (e) { box.checked = !box.checked; fail(e); }
+  }; });
   const grav = document.getElementById("av-grav");
   if (grav) grav.onchange = async () => {
     try { await setAvatar({ gravatar: grav.checked }); if (grav.checked && me.avatar.source !== "photo" && !me.avatar.photo) toast(t("gravatar_none")); } catch (e) { fail(e); }
@@ -911,14 +954,57 @@ function renderSettings() {
   document.getElementById("s-name-save").onclick = async () => {
     try { me = (await api("PATCH", "/api/me", { name: document.getElementById("s-name").value })).user; toast(t("saved_ok")); render(); } catch (e) { fail(e); }
   };
+  // The model menu starts from what the server already knows; if that's not the provider's live list yet, ask for it.
+  if (cur.ready && !cur.live) {
+    api("GET", `/api/me/ai/models?provider=${encodeURIComponent(cur.id)}`).then((r) => {
+      const sel = document.getElementById("s-model");
+      if (!r.live || !sel || ui.page !== "settings" || me.ai.provider !== r.provider) return;
+      const keep = sel.value !== cur.model && r.models.includes(sel.value) ? sel.value : r.model; // the user's pick, if they made one
+      sel.innerHTML = r.models.map((m) => `<option value="${esc(m)}" ${m === keep ? "selected" : ""}>${esc(m)}</option>`).join("");
+      Object.assign(cur, { models: r.models, live: true, model: r.model });
+    }).catch(() => { /* keep the configured list */ });
+  }
+  // Picking a provider makes it the one the app uses; its own key and model (if saved before) come with it.
+  document.querySelectorAll("[data-aiprov]").forEach((b) => (b.onclick = async () => {
+    if (b.dataset.aiprov === ai.provider) return;
+    try { me = (await api("PUT", "/api/me/ai", { provider: b.dataset.aiprov })).user; render(); } catch (e) { fail(e); }
+  }));
   document.getElementById("s-ai-save").onclick = async () => {
     const err = document.getElementById("s-ai-err"); err.hidden = true;
-    const body = { model: document.getElementById("s-model").value }, k = document.getElementById("s-key").value.trim();
+    const sel = document.getElementById("s-model"), body = { provider: ai.provider }, k = document.getElementById("s-key").value.trim();
+    if (sel) body.model = sel.value;
     if (k) body.apiKey = k;
-    try { me = (await api("PUT", "/api/me/ai", body)).user; toast(t("saved_ok")); render(); } catch (e) { err.textContent = errMsg(e); err.hidden = false; }
+    if (!k && !sel) { aiMsg(t("test_need_key"), false); return; }
+    try { me = (await api("PUT", "/api/me/ai", body)).user; toast(t("saved_ok")); render(); } catch (e) { aiMsg(errMsg(e), false); }
   };
+  // Test connection: the key in the field (not saved), else the saved one. Asks the provider for its models.
+  const aiMsg = (text, ok) => { const m = document.getElementById("s-ai-err"); m.textContent = text; m.className = "aimsg " + (ok ? "ok" : "danger"); m.hidden = false; };
+  // Save shows once the connection test passes (for the key in the field), and Test steps back to a secondary
+  // button. Typing another key hides Save until that one passes too. With a saved key, changing the model also
+  // offers Save: that key was tested before it was saved.
+  const pc = document.getElementById("s-prem-check");
+  if (pc) pc.onclick = async () => { pc.disabled = true; await loadPremium(true); renderSettings(); };
+  const testBtn = document.getElementById("s-ai-test"), saveBtn = document.getElementById("s-ai-save"), keyIn = document.getElementById("s-key");
+  let passed = null; // the key value that passed the test ("" = the saved key)
+  const offerSave = (on) => { saveBtn.hidden = !on; testBtn.className = on ? "ghost" : "primary"; };
+  testBtn.onclick = async () => {
+    const k = keyIn.value.trim();
+    if (!k && !cur.ready) { aiMsg(t("test_need_key"), false); return; }
+    testBtn.disabled = true; testBtn.textContent = t("testing");
+    try {
+      const r = await api("POST", "/api/me/ai/test", k ? { provider: cur.id, apiKey: k } : { provider: cur.id });
+      aiMsg(t("test_ok", cur.name, r.models), true);
+      passed = k; offerSave(true);
+    } catch (e) { aiMsg(errMsg(e), false); passed = null; offerSave(false); }
+    finally { testBtn.disabled = false; testBtn.textContent = t("test_connection"); }
+  };
+  keyIn.addEventListener("input", () => {
+    if (passed !== null && keyIn.value.trim() !== passed) { passed = null; offerSave(false); document.getElementById("s-ai-err").hidden = true; }
+  });
+  const modelSel = document.getElementById("s-model");
+  if (modelSel) modelSel.addEventListener("change", () => { if (!keyIn.value.trim()) offerSave(true); });
   const airm = document.getElementById("s-ai-rm");
-  if (airm) airm.onclick = async () => { try { me = (await api("DELETE", "/api/me/ai")).user; render(); } catch (e) { fail(e); } };
+  if (airm) airm.onclick = async () => { try { me = (await api("DELETE", "/api/me/ai", { provider: ai.provider })).user; render(); } catch (e) { fail(e); } };
   document.getElementById("s-pw-save").onclick = async () => {
     const err = document.getElementById("s-pw-err"); err.hidden = true;
     try { await api("PUT", "/api/me/password", { current: document.getElementById("s-cur").value, password: document.getElementById("s-new").value }); toast(t("pw_changed")); render(); }
@@ -941,22 +1027,51 @@ function openPicker(meal) {
 }
 function openDetail(id, meal) {
   const r = recipeById(id); if (!r) return;
+  if (r.video && r.video.status === "pending") watchVideo(id);
   const extra = meal ? `<button class="ghost" data-pickmeal="${meal}">${esc(t("swap"))}</button><button class="ghost danger" data-unassign="${meal}">${esc(t("remove_day"))}</button>`
     : `<button class="primary" data-act="plan" data-id="${esc(r.id)}">${esc(t("add_to_plan"))}</button>`;
   openSheet(r.name, `<div class="detail">
    ${coverHTML(r, "cv-hero")}
    <div class="rm sub" style="margin-top:12px">${esc(metaLine(r))}${r.example ? ` · <span class="badge">${esc(t("example_badge"))}</span>` : ""}</div>
    ${safeUrl(r.source) ? `<div style="margin-top:8px"><a href="${esc(safeUrl(r.source))}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:600;overflow-wrap:anywhere">${esc(t("original"))}</a></div>` : ""}
+   ${aiActionsHTML(r)}
    <h3>${esc(t("ingredients"))}</h3>${(r.ingredients || []).length ? `<ul>${r.ingredients.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : `<div class="sub">${esc(t("none_listed"))}</div>`}
-   <h3>${esc(t("steps"))}</h3>${(r.steps || []).length ? `<ol>${r.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>` : `<div class="sub">${esc(t("none_listed"))}</div>`}
-   <div class="actions" style="margin-top:20px">${extra}<button class="ghost" data-edit="${esc(r.id)}">${esc(t("edit"))}</button></div>
-   <h3>${esc(t("with_claude"))}</h3>${aiReady() ? `<div class="chips"><button class="chip" data-tx="translate" data-id="${esc(r.id)}">${esc(t("translate"))}</button><button class="chip" data-tx="scale" data-id="${esc(r.id)}">${esc(t("change_servings"))}</button><button class="chip" data-tx="swap" data-id="${esc(r.id)}">${esc(t("swap_ingredients"))}</button></div>` : needClaude()}</div>`);
+   <h3>${esc(t("steps"))}</h3>${(r.steps || []).length ? `<ol>${r.steps.map((s, i) => `<li>${esc(s)}${stepPhoto(r, i) ? `<img class="stepimg" src="${photoUrl(stepPhoto(r, i))}" alt="" loading="lazy">` : ""}</li>`).join("")}</ol>` : `<div class="sub">${esc(t("none_listed"))}</div>`}
+   ${r.video && r.video.id ? `<h3>${esc(t("cook_video"))}</h3><video class="recvideo" src="/api/videos/${esc(r.video.id)}" controls playsinline preload="metadata"></video>` : ""}
+   <div class="actions" style="margin-top:20px">${extra}<button class="ghost" data-edit="${esc(r.id)}">${esc(t("edit"))}</button></div></div>`);
+}
+
+// What the AI can do with a recipe, right on the recipe: translate, cook together, step pictures, ask.
+// Without an AI key they're shown greyed out with a link to Settings; step pictures need a provider that makes images.
+const AI_ICONS = {
+  translate: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h9M8.5 3v2M6 5c.6 3 2.6 5.6 5.5 7M11 5c-.8 3.6-3.4 6.8-7 8.5"/><path d="M13 21l4-9 4 9M14.5 18h5"/></svg>`,
+  cook: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h14v4a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z"/><path d="M17 12h4M7 4c0 1.5 1 1.5 1 3M11 4c0 1.5 1 1.5 1 3"/></svg>`,
+  images: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg>`,
+  ask: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8 1c0 1.6-2.4 2-2.4 3.2M12 16.5h.01"/></svg>`,
+};
+const premiumBadge = () => `<span class="pbadge">${esc(t("premium"))}</span>`;
+function aiActionsHTML(r) {
+  const on = aiReady(), img = hasPremium("images");
+  const b = (key, attr, label, enabled, badge = "") => `<button class="aiact" ${attr}="${esc(r.id)}" ${enabled ? "" : "disabled"}>${badge}${AI_ICONS[key]}<span>${esc(label)}</span></button>`;
+  // Step pictures are premium: without a subscription the button stays tappable and explains Premium.
+  return `<div class="aiacts">${b("translate", "data-translate", t("translate"), on)}${b("cook", "data-cook", t("act_cook"), on || hasPremium("video"))}${b("images", "data-stepimgs", t("act_images"), true, img ? "" : premiumBadge())}${b("ask", "data-ask", t("act_ask"), on)}</div>
+   ${!on ? `<p class="ainote">${esc(t("ai_note"))} <button class="linklike" data-act="settings">${esc(t("ai_note_link"))}</button></p>` : ""}`;
+}
+// Explains Premium when a premium feature is tapped without a subscription that includes it.
+function openPremium(feature) {
+  const s = premium.state;
+  const why = s === "invalid" ? t("premium_invalid") : s === "inactive" ? t("premium_inactive") : s === "unreachable" ? t("premium_unreachable")
+    : s === "active" ? t("premium_not_in_plan") : t("premium_none");
+  const url = premium.manageUrl || premium.subscribeUrl;
+  openSheet(t("premium_title"), `<p class="sub" style="margin-top:0">${esc(t(feature === "video" ? "premium_video_p" : "premium_images_p"))}</p>
+    <p>${esc(why)}</p><p class="hint">${esc(t("premium_owner"))}</p>
+    <div class="actions">${url ? `<a class="linkbtn primary" href="${esc(url)}" target="_blank" rel="noopener">${esc(t(s === "none" ? "premium_get" : "premium_manage"))}</a>` : ""}<button class="ghost" data-act="close">${esc(t("close"))}</button></div>`);
 }
 function openPlanTo(id) {
   const r = recipeById(id); let chosenDay = ui.selected, chosenMeal = "dinner";
   const draw = () => {
     let days = ""; for (let i = 0; i < 7; i++) { const d = addDays(ui.weekStart, i), k = key(d); days += `<button class="chip" aria-pressed="${k === chosenDay}" data-pday="${k}">${esc(wdDay(d))}</button>`; }
-    const meals = MEALS.map((m) => `<button class="chip" aria-pressed="${m === chosenMeal}" data-pmeal="${m}">${esc(mealName(m))}</button>`).join("");
+    const meals = slots().map((m) => `<button class="chip" aria-pressed="${m === chosenMeal}" data-pmeal="${m}">${esc(mealName(m))}</button>`).join("");
     openSheet(t("plan_x", r.name), `<div class="field"><label>${esc(t("day"))}</label><div class="chips">${days}</div></div><div class="field"><label>${esc(t("meal"))}</label><div class="chips">${meals}</div></div>
      <div class="actions"><button class="primary" id="confirmplan">${esc(t("add_to_plan"))}</button></div>`);
     root.querySelectorAll("[data-pday]").forEach((b) => (b.onclick = () => { chosenDay = b.dataset.pday; draw(); }));
@@ -1090,16 +1205,22 @@ function recipePreview(r) {
   return `<div class="preview"><div class="sub">${esc(metaLine(r))}</div>
   <h3>${esc(t("ingredients"))}</h3><ul>${r.ingredients.map((i) => `<li>${esc(i)}</li>`).join("")}</ul><h3>${esc(t("steps"))}</h3><ol>${r.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></div>`;
 }
-function openTransform(id, mode) {
+// A changed version of a recipe (translated, or from Ask): preview it, then save it as a new recipe or replace the original.
+function offerDraft(el, r, out, intro) {
+  el.innerHTML = `${intro ? `<p class="sub" style="margin:0 0 8px">${esc(intro)}</p>` : ""}<h2 style="font-size:1.2rem;margin:0 0 4px">${esc(out.name)}</h2>${recipePreview(out)}
+    <div class="actions draftacts" style="margin-top:18px"><button class="primary" data-od="new">${esc(t("save_new"))}</button><button class="ghost" data-od="rep">${esc(t("replace_orig"))}</button></div>`;
+  el.querySelector('[data-od="new"]').onclick = async () => { try { const nr = await addRecipe(out, r.source, r.photo); closeSheet(); render(); toast(t("saved_x", nr.name)); openDetail(nr.id); } catch (e) { fail(e); } };
+  el.querySelector('[data-od="rep"]').onclick = async () => {
+    try { const res = await api("PUT", "/api/recipes/" + encodeURIComponent(r.id), Object.assign({}, out, { source: r.source, photo: r.photo })); upsertRecipe(res.recipe); closeSheet(); render(); toast(t("updated")); openDetail(r.id); } catch (e) { fail(e); }
+  };
+}
+
+function openTransform(id) {
   const r = recipeById(id); if (!r) return;
-  const titles = { translate: t("translate"), scale: t("change_servings"), swap: t("swap_ingredients") };
   const order = [lang, ...Object.keys(LANG_NAMES).filter((l) => l !== lang)];
   const LANGS = [...new Set([...order.map((l) => LANG_NAMES[l]), ...t("translate_extra")])];
-  let opts = "";
-  if (mode === "translate") opts = `<div class="chips">${LANGS.map((l) => `<button class="chip" data-opt="${esc(l)}">${esc(l)}</button>`).join("")}</div><div class="field" style="margin-top:12px"><label for="tx-other">${esc(t("other_lang"))}</label><input id="tx-other" placeholder="${esc(t("other_lang_ph"))}"></div>`;
-  if (mode === "scale") opts = `<p class="sub" style="margin-top:0">${esc(t("now_serv", r.servings))}</p><div class="chips">${[1, 2, 3, 4, 6, 8, 10].map((n) => `<button class="chip" data-opt="${n}">${esc(t("servings", n))}</button>`).join("")}</div>`;
-  if (mode === "swap") opts = `<div class="chips">${t("swap_opts").map((l) => `<button class="chip" data-opt="${esc(l)}">${esc(l)}</button>`).join("")}</div><div class="field" style="margin-top:12px"><label for="tx-other">${esc(t("describe"))}</label><input id="tx-other" placeholder="${esc(t("describe_ph"))}"></div>`;
-  openSheet(`${titles[mode]}: ${r.name}`, `<div id="txBody">${opts}<div class="actions" style="margin-top:14px"><button class="primary" id="tx-go">${esc(mode === "translate" ? t("translate") : mode === "scale" ? t("rescale") : t("adapt"))}</button></div><div id="txMsg" style="margin-top:12px"></div></div>`);
+  const opts = `<div class="chips">${LANGS.map((l) => `<button class="chip" data-opt="${esc(l)}">${esc(l)}</button>`).join("")}</div><div class="field" style="margin-top:12px"><label for="tx-other">${esc(t("other_lang"))}</label><input id="tx-other" placeholder="${esc(t("other_lang_ph"))}"></div>`;
+  openSheet(`${t("translate")}: ${r.name}`, `<div id="txBody">${opts}<div class="actions" style="margin-top:14px"><button class="primary" id="tx-go">${esc(t("translate"))}</button></div><div id="txMsg" style="margin-top:12px"></div></div>`);
   let pick = null;
   root.querySelectorAll("[data-opt]").forEach((b) => (b.onclick = () => { pick = b.dataset.opt; root.querySelectorAll("[data-opt]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
   document.getElementById("tx-go").onclick = async () => {
@@ -1108,24 +1229,322 @@ function openTransform(id, mode) {
     if (!value) { msg.innerHTML = `<span class="danger">${esc(t("pick_first"))}</span>`; return; }
     msg.innerHTML = loadingHTML(t("working")); document.getElementById("tx-go").disabled = true;
     try {
-      const out = (await api("POST", "/api/ai/transform", { recipeId: id, mode, value })).draft;
-      document.getElementById("txBody").innerHTML = `<h2 style="font-size:1.2rem;margin:0 0 4px">${esc(out.name)}</h2>${recipePreview(out)}
-        <div class="actions" style="margin-top:18px"><button class="primary" id="tx-new">${esc(t("save_new"))}</button><button class="ghost" id="tx-rep">${esc(t("replace_orig"))}</button></div>`;
-      document.getElementById("tx-new").onclick = async () => { try { const nr = await addRecipe(out, r.source, r.photo); closeSheet(); render(); toast(t("saved_x", nr.name)); openDetail(nr.id); } catch (e) { fail(e); } };
-      document.getElementById("tx-rep").onclick = async () => {
-        try { const res = await api("PUT", "/api/recipes/" + encodeURIComponent(r.id), Object.assign({}, out, { source: r.source, photo: r.photo })); upsertRecipe(res.recipe); closeSheet(); render(); toast(t("updated")); openDetail(r.id); } catch (e) { fail(e); }
-      };
+      const out = (await api("POST", "/api/ai/transform", { recipeId: id, mode: "translate", value })).draft;
+      offerDraft(document.getElementById("txBody"), r, out);
     } catch (err) { msg.innerHTML = `<span class="danger">${esc(errMsg(err))}</span>`; document.getElementById("tx-go").disabled = false; }
   };
+}
+
+// "12 of 100 pictures left this month", when the service reports usage.
+const premiumLeft = (kind) => { const u = premium.usage && premium.usage[kind]; return u ? ` ${esc(t(kind === "images" ? "premium_images_left" : "premium_videos_left", Math.max(0, u.limit - u.used), u.limit))}` : ""; };
+const stepPhoto = (r, i) => (r.stepPhotos || [])[i] || null;
+
+/* ---------- Cook together: hands-free mode, live with camera, recipe video ---------- */
+const canLive = () => aiReady() && me.ai.provider === "openai";
+const canVideo = () => hasPremium("video");
+function openCook(id) {
+  const r = recipeById(id); if (!r) return;
+  // ok: the provider can do it; busy: it can, but one is already in progress.
+  // ok: it can be used; busy: one is already in progress; need: what's missing ("premium" opens the Premium sheet).
+  const opt = (key, title, text, ok, need, extra = "", busy = false) => need === "premium" && !ok
+    ? `<div class="cookopt"><button class="cookgo" data-cookmode="premium"><span class="ct">${esc(title)} ${premiumBadge()}</span><span class="cp">${esc(text)}</span></button></div>`
+    : `<div class="cookopt${ok ? "" : " off"}"><button class="cookgo" data-cookmode="${key}" ${ok && !busy ? "" : "disabled"}>
+      <span class="ct">${esc(title)}</span><span class="cp">${esc(text)}</span></button>${ok ? extra : `<p class="hint" style="margin:6px 2px 0">${esc(need === "ai" ? t("need_claude") : t("needs_provider", need))}</p>`}</div>`;
+  const v = r.video || {};
+  const videoExtra = v.status === "pending" ? `<p class="sub" style="margin:6px 2px 0">${loadingHTML(t("video_making"))}</p>`
+    : v.status === "failed" ? `<p class="danger" style="margin:6px 2px 0">${esc(t("video_failed"))}</p>` : "";
+  openSheet(t("act_cook"), `<div class="cookopts">
+    ${opt("hands", t("cook_hands"), t("cook_hands_p"), aiReady(), "ai")}
+    ${opt("live", t("cook_live"), t("cook_live_p"), canLive(), "OpenAI")}
+    ${opt("video", v.id ? t("video_again") : t("cook_video"), t("cook_video_p"), canVideo(), "premium", videoExtra, v.status === "pending")}
+    ${v.id ? `<video class="recvideo" src="/api/videos/${esc(v.id)}" controls playsinline preload="metadata"></video>` : ""}</div>`);
+  const hd = root.querySelector('[data-cookmode="hands"]'); if (hd) hd.onclick = () => { closeSheet(); openCookMode(id); };
+  const pm = root.querySelector('[data-cookmode="premium"]'); if (pm) pm.onclick = () => openPremium("video");
+  const lv = root.querySelector('[data-cookmode="live"]'); if (lv) lv.onclick = () => { closeSheet(); openLive(id); };
+  const vd = root.querySelector('[data-cookmode="video"]');
+  if (vd) vd.onclick = async () => {
+    vd.disabled = true;
+    try { const res = await api("POST", "/api/ai/video", { recipeId: id }); upsertRecipe(res.recipe); loadPremium(); openCook(id); watchVideo(id); } catch (e) { fail(e); vd.disabled = false; }
+  };
+  if (v.status === "pending") watchVideo(id);
+}
+// Checks on a video being made every few seconds while the app is open, and refreshes what's on screen when it's ready.
+const videoWatch = new Set();
+function watchVideo(id) {
+  if (videoWatch.has(id)) return; videoWatch.add(id);
+  const tick = async () => {
+    try {
+      const res = await api("GET", "/api/ai/video/" + encodeURIComponent(id));
+      upsertRecipe(res.recipe);
+      if (res.recipe.video && res.recipe.video.status === "pending") { setTimeout(tick, 6000); return; }
+      videoWatch.delete(id);
+      toast(res.recipe.video && res.recipe.video.status === "done" ? t("video_ready", res.recipe.name) : t("video_failed"));
+      if (document.querySelector(".cookopts")) openCook(id);
+    } catch (e) { videoWatch.delete(id); }
+  };
+  setTimeout(tick, 6000);
+}
+
+// Timers found in a step's text ("10 minutes", "cuoci 8-10 minuti", "5分"): the longer end of a range.
+function stepTimers(text) {
+  const out = [], rx = /(\d+(?:[.,]\d+)?)(?:\s*(?:-|–|~|〜|to|a|o)\s*(\d+(?:[.,]\d+)?))?\s*(hours?|hrs?|h\b|ore|ora|時間|minutes?|mins?|minut[oi]|分|seconds?|secs?|second[oi]|秒)/gi;
+  for (const m of String(text).matchAll(rx)) {
+    const n = parseFloat((m[2] || m[1]).replace(",", ".")), u = m[3].toLowerCase();
+    const secs = /^(h|hour|hr|ore|ora|時間)/.test(u) ? n * 3600 : /^(s|second|秒)/.test(u) ? n : n * 60;
+    if (secs > 0 && secs <= 24 * 3600 && !out.some((x) => x.secs === secs)) out.push({ secs: Math.round(secs), label: m[0].trim() });
+  }
+  return out.slice(0, 3);
+}
+const fmtClock = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  // Read in the text's own language when it's clearly another script (a Japanese recipe in an Italian app).
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = /[\u3040-\u30ff]/.test(text) ? "ja-JP" : /[\u4e00-\u9fff]/.test(text) && lang !== "ja" ? "zh-CN" : /[\uac00-\ud7af]/.test(text) ? "ko-KR" : LOCALE[lang] || lang;
+  speechSynthesis.speak(u);
+}
+function beep() {
+  try { const c = new (window.AudioContext || window.webkitAudioContext)(); [0, 0.35, 0.7].forEach((at) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.2, c.currentTime + at); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + at + 0.3); o.connect(g).connect(c.destination); o.start(c.currentTime + at); o.stop(c.currentTime + at + 0.3); }); } catch { /* no audio */ }
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+}
+// Full-screen layer used by hands-free mode and the live session. Returns { el, close }.
+function cookLayer(cls, onClose) {
+  closeSheet();
+  const el = document.createElement("div"); el.className = "cooklayer " + cls; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
+  document.body.appendChild(el); document.body.classList.add("cooking");
+  let lock = null; if (navigator.wakeLock) navigator.wakeLock.request("screen").then((l) => (lock = l)).catch(() => {});
+  const close = () => { onClose && onClose(); if (lock) lock.release().catch(() => {}); el.remove(); document.body.classList.remove("cooking"); };
+  return { el, close };
+}
+const voiceWord = (heard, key) => t(key).some((w) => heard === w || heard.startsWith(w + " ") || heard.endsWith(" " + w));
+
+// Hands-free: one big step at a time, read aloud, timers from the text, and questions by voice.
+function openCookMode(id, start = 0) {
+  const r = recipeById(id); if (!r || !(r.steps || []).length) { toast(t("none_listed")); return; }
+  let i = start, voice = localStorage.getItem("pp_cookvoice") !== "0", rec = null;
+  const timers = []; const history = [];
+  const tickers = setInterval(() => drawTimers(), 1000);
+  const { el, close } = cookLayer("handsfree", () => { clearInterval(tickers); if ("speechSynthesis" in window) speechSynthesis.cancel(); if (rec) try { rec.abort(); } catch { /* ignore */ } document.removeEventListener("keydown", onKey); });
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  el.innerHTML = `<header class="cookhead"><button class="iconbtn" data-c="close" aria-label="${esc(t("close"))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="cooktitle"><b>${esc(r.name)}</b><span id="ckN"></span></div><button class="ghost small" data-c="ingr">${esc(t("ingredients"))}</button></header>
+    <div class="cookbar" id="ckBar"></div>
+    <main class="cookbody"><div id="ckImg"></div><p class="cookstep" id="ckStep" aria-live="polite"></p><div class="chips" id="ckTimers"></div><div id="ckAnswer" class="cookanswer" aria-live="polite"></div></main>
+    <div class="cookingr" id="ckIngr" hidden><ul>${(r.ingredients || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+    <footer class="cookfoot"><button class="ghost" data-c="prev">${esc(t("back"))}</button>
+      <button class="iconbtn round" data-c="voice" aria-pressed="${voice}" aria-label="${esc(t("read_aloud"))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
+      <button class="iconbtn round mic" data-c="mic" aria-label="${esc(t("ask_voice"))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <button class="primary" data-c="next"></button></footer>
+    <form class="cookask" id="ckAsk" hidden><input id="ckQ" autocomplete="off" enterkeyhint="send" placeholder="${esc(t("ask_ph"))}"><button class="primary">${esc(t("act_ask"))}</button></form>`;
+  const $ = (x) => el.querySelector(x), n = r.steps.length;
+  const draw = (say = voice) => {
+    $("#ckN").textContent = t("step_n", i + 1, n);
+    $("#ckBar").style.setProperty("--p", ((i + 1) / n) * 100 + "%");
+    $("#ckStep").textContent = r.steps[i];
+    $("#ckImg").innerHTML = stepPhoto(r, i) ? `<img class="cookimg" src="${photoUrl(stepPhoto(r, i))}" alt="">` : "";
+    $("#ckTimers").innerHTML = stepTimers(r.steps[i]).map((x) => `<button class="chip timer" data-secs="${x.secs}" data-label="${esc(x.label)}">⏱ ${esc(x.label)}</button>`).join("");
+    $("#ckAnswer").textContent = "";
+    $('[data-c="prev"]').disabled = i === 0;
+    $('[data-c="next"]').textContent = i === n - 1 ? t("cook_finish") : t("cook_next");
+    drawTimers();
+    if (say) speak(r.steps[i]);
+  };
+  const drawTimers = () => {
+    const now = Date.now();
+    for (const tm of timers) if (!tm.done && tm.end <= now) { tm.done = true; beep(); speak(t("timer_done", tm.label)); toast(t("timer_done", tm.label)); }
+    let bar = $("#ckRun");
+    const live = timers.filter((x) => !x.done || now - x.end < 60000);
+    if (!live.length) { if (bar) bar.remove(); return; }
+    if (!bar) { bar = document.createElement("div"); bar.id = "ckRun"; bar.className = "cooktimers"; $(".cookbody").prepend(bar); }
+    bar.innerHTML = live.map((x) => `<span class="runtimer${x.done ? " done" : ""}">⏱ ${esc(x.label)} · ${x.done ? esc(t("timer_over")) : fmtClock((x.end - now) / 1000)}</span>`).join("");
+  };
+  const go = (to) => { if (to < 0) return; if (to >= n) { speak(t("cook_done")); close(); toast(t("cook_done")); return; } i = to; draw(); };
+  const answer = async (q) => {
+    const box = $("#ckAnswer"); box.innerHTML = loadingHTML(t("working"));
+    try {
+      const res = await api("POST", "/api/ai/ask", { recipeId: id, question: `${q} (I'm on step ${i + 1}: ${r.steps[i]})`, history });
+      history.push({ q, a: res.answer }); box.textContent = res.answer; speak(res.answer);
+    } catch (e) { box.innerHTML = `<span class="danger">${esc(errMsg(e))}</span>`; }
+  };
+  const heard = (text) => {
+    const w = text.trim().toLocaleLowerCase(LOCALE[lang] || lang).replace(/[.!?。！？]+$/, "");
+    if (voiceWord(w, "voice_next")) go(i + 1); else if (voiceWord(w, "voice_back")) go(i - 1); else if (voiceWord(w, "voice_repeat")) speak(r.steps[i]);
+    else if (aiReady()) answer(text); else $("#ckAnswer").textContent = t("need_claude");
+  };
+  const listen = () => {
+    if (!SR) { const f = $("#ckAsk"); f.hidden = !f.hidden; if (!f.hidden) $("#ckQ").focus(); return; }
+    if (rec) { rec.stop(); return; }
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    rec = new SR(); rec.lang = LOCALE[lang] || lang; rec.interimResults = false; rec.maxAlternatives = 1;
+    const mic = $('[data-c="mic"]'); mic.classList.add("on"); $("#ckAnswer").textContent = t("listening");
+    rec.onresult = (e) => heard(e.results[0][0].transcript);
+    rec.onerror = (e) => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { const f = $("#ckAsk"); f.hidden = false; $("#ckAnswer").textContent = t("voice_unsupported"); } else $("#ckAnswer").textContent = ""; };
+    rec.onend = () => { rec = null; mic.classList.remove("on"); if ($("#ckAnswer").textContent === t("listening")) $("#ckAnswer").textContent = ""; };
+    try { rec.start(); } catch { rec = null; mic.classList.remove("on"); }
+  };
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.secs) { timers.push({ label: b.dataset.label, end: Date.now() + Number(b.dataset.secs) * 1000 }); drawTimers(); return; }
+    const c = b.dataset.c;
+    if (c === "close") close(); else if (c === "next") go(i + 1); else if (c === "prev") go(i - 1); else if (c === "mic") listen();
+    else if (c === "ingr") $("#ckIngr").hidden = !$("#ckIngr").hidden;
+    else if (c === "voice") { voice = !voice; b.setAttribute("aria-pressed", voice); localStorage.setItem("pp_cookvoice", voice ? "1" : "0"); if (voice) speak(r.steps[i]); else speechSynthesis.cancel(); }
+  });
+  $("#ckAsk").addEventListener("submit", (e) => { e.preventDefault(); const q = $("#ckQ").value.trim(); if (q) { $("#ckQ").value = ""; heard(q); } });
+  const onKey = (e) => { if (e.target.closest && e.target.closest("input")) return; if (e.key === "ArrowRight") go(i + 1); else if (e.key === "ArrowLeft") go(i - 1); else if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", onKey);
+  draw();
+}
+
+// Live with camera (OpenAI Realtime over WebRTC): talk normally; the camera sends a still every few seconds,
+// and only the newest one is kept in the conversation, so older frames aren't paid for again.
+function openLive(id, start = 0) {
+  const r = recipeById(id); if (!r) return;
+  let i = start, pc = null, dc = null, stream = null, frameTimer = null, lastFrame = null, frames = 0, muted = false;
+  const stop = () => { clearInterval(frameTimer); if (dc) dc.close(); if (pc) pc.close(); if (stream) stream.getTracks().forEach((x) => x.stop()); };
+  const { el, close } = cookLayer("live", stop);
+  const n = (r.steps || []).length;
+  el.innerHTML = `<header class="cookhead"><button class="iconbtn" data-c="close" aria-label="${esc(t("live_end"))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="cooktitle"><b>${esc(r.name)}</b><span id="lvN"></span></div><span class="livedot" id="lvDot"></span></header>
+    <div class="livecam"><video id="lvCam" playsinline muted autoplay></video><audio id="lvOut" autoplay></audio><p class="livestatus" id="lvStatus" aria-live="polite">${esc(t("live_starting"))}</p></div>
+    <main class="cookbody"><p class="cookstep small" id="lvStep"></p><p class="cookanswer" id="lvSaid" aria-live="polite"></p></main>
+    <footer class="cookfoot"><button class="ghost" data-c="prev">${esc(t("back"))}</button><button class="iconbtn round" data-c="mute" aria-pressed="false" aria-label="${esc(t("live_mute"))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="primary" data-c="next">${esc(t("cook_next"))}</button></footer>`;
+  const $ = (x) => el.querySelector(x);
+  const status = (txt, bad) => { const s = $("#lvStatus"); s.textContent = txt; s.classList.toggle("danger", !!bad); };
+  const send = (ev) => { if (dc && dc.readyState === "open") dc.send(JSON.stringify(ev)); };
+  const drawStep = (tell) => {
+    $("#lvN").textContent = n ? t("step_n", i + 1, n) : "";
+    $("#lvStep").textContent = n ? r.steps[i] : "";
+    $('[data-c="prev"]').disabled = i === 0; $('[data-c="next"]').disabled = i >= n - 1;
+    if (tell) send({ type: "conversation.item.create", item: { type: "message", role: "user", content: [{ type: "input_text", text: `(I'm now on step ${i + 1}: ${r.steps[i]})` }] } });
+  };
+  const sendFrame = () => {
+    const v = $("#lvCam"); if (!v.videoWidth) return;
+    const w = 640, h = Math.round((v.videoHeight / v.videoWidth) * w), c = document.createElement("canvas"); c.width = w; c.height = h;
+    c.getContext("2d").drawImage(v, 0, 0, w, h);
+    const itemId = "frame_" + (++frames);
+    send({ type: "conversation.item.create", item: { id: itemId, type: "message", role: "user", content: [{ type: "input_image", image_url: c.toDataURL("image/jpeg", 0.6) }] } });
+    if (lastFrame) send({ type: "conversation.item.delete", item_id: lastFrame });
+    lastFrame = itemId;
+  };
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const c = b.dataset.c;
+    if (c === "close") close(); else if (c === "next" && i < n - 1) { i++; drawStep(true); } else if (c === "prev" && i > 0) { i--; drawStep(true); }
+    else if (c === "mute" && stream) { muted = !muted; stream.getAudioTracks().forEach((x) => (x.enabled = !muted)); b.setAttribute("aria-pressed", muted); b.setAttribute("aria-label", muted ? t("live_unmute") : t("live_mute")); }
+  });
+  drawStep(false);
+  (async () => {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: { facingMode: "environment", width: { ideal: 1280 } } });
+    } catch (e) { status(t("live_cam_denied"), true); return; }
+    $("#lvCam").srcObject = stream;
+    try {
+      const s = await api("POST", "/api/ai/live", { recipeId: id, step: i });
+      pc = new RTCPeerConnection();
+      pc.ontrack = (e) => { $("#lvOut").srcObject = e.streams[0]; };
+      stream.getAudioTracks().forEach((tr) => pc.addTrack(tr, stream));
+      dc = pc.createDataChannel("oai-events");
+      dc.onopen = () => { status(t("live_on")); $("#lvDot").classList.add("on"); sendFrame(); frameTimer = setInterval(sendFrame, 4000); };
+      dc.onmessage = (e) => {
+        let ev; try { ev = JSON.parse(e.data); } catch { return; }
+        if (ev.type === "error") status(t("live_failed", (ev.error && ev.error.message) || ""), true);
+        else if (/transcript\.done$/.test(ev.type) && ev.transcript && /^response\./.test(ev.type)) $("#lvSaid").textContent = ev.transcript;
+      };
+      pc.onconnectionstatechange = () => { if (["failed", "disconnected"].includes(pc.connectionState)) { status(t("live_lost"), true); $("#lvDot").classList.remove("on"); clearInterval(frameTimer); } };
+      const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+      const res = await fetch(s.callUrl, { method: "POST", body: offer.sdp, headers: { authorization: `Bearer ${s.secret}`, "content-type": "application/sdp" } });
+      if (!res.ok) throw new Error(String(res.status));
+      await pc.setRemoteDescription({ type: "answer", sdp: await res.text() });
+    } catch (e) { status(e && e.key ? errMsg(e) : t("live_failed", e && e.message ? e.message : ""), true); }
+  })();
+}
+
+// Step pictures: one per step, made one at a time (two in parallel), each saved as soon as it's ready.
+function openStepImages(id) {
+  if (!hasPremium("images")) { openPremium("images"); return; }
+  const r = recipeById(id); if (!r) return;
+  const n = (r.steps || []).length;
+  if (!n) { toast(t("none_listed")); return; }
+  let running = false, stopAsked = false;
+  const draw = () => {
+    const cur = recipeById(id) || r, missing = cur.steps.map((_, i) => i).filter((i) => !stepPhoto(cur, i));
+    openSheet(t("images_title"), `<p class="sub" style="margin-top:0">${esc(t("images_p", n))}${premiumLeft("images")}</p>
+      <ol class="stepgrid">${cur.steps.map((st, i) => `<li data-si="${i}"><div class="sgimg">${stepPhoto(cur, i) ? `<img src="${photoUrl(stepPhoto(cur, i))}" alt="">` : `<span class="sgph">${i + 1}</span>`}</div><span class="sgtx">${esc(st)}</span></li>`).join("")}</ol>
+      <p class="sub" id="siMsg" aria-live="polite"></p>
+      <div class="actions">${missing.length ? `<button class="primary" id="siGo">${esc(t("images_missing", missing.length))}</button>` : ""}${missing.length < n ? `<button class="ghost" id="siAll">${esc(t("images_all"))}</button>` : ""}<button class="ghost" id="siStop" hidden>${esc(t("images_stop"))}</button></div>`);
+    const run = async (list) => {
+      if (running) return; running = true; stopAsked = false;
+      ["siGo", "siAll"].forEach((x) => { const b = document.getElementById(x); if (b) b.hidden = true; });
+      document.getElementById("siStop").hidden = false;
+      let done = 0, err = null; const queue = list.slice();
+      const msg = () => { const m = document.getElementById("siMsg"); if (m) m.innerHTML = loadingHTML(t("images_progress", Math.min(done + 1, list.length), list.length)); };
+      msg();
+      const worker = async () => {
+        while (queue.length && !stopAsked && !err) {
+          const i = queue.shift(), li = document.querySelector(`[data-si="${i}"] .sgimg`); if (li) li.classList.add("busy");
+          try {
+            const res = await api("POST", "/api/ai/step-image", { recipeId: id, step: i });
+            upsertRecipe(res.recipe); done++;
+            const box = document.querySelector(`[data-si="${i}"] .sgimg`); if (box) { box.classList.remove("busy"); box.innerHTML = `<img src="${photoUrl(res.photo)}" alt="">`; }
+            msg();
+          } catch (e) { err = e; if (li) li.classList.remove("busy"); }
+        }
+      };
+      await Promise.all([worker(), worker()]);
+      await loadPremium(); // usage changed
+      running = false; render();
+      if (!document.getElementById("siMsg")) { toast(err ? errMsg(err) : t("images_done")); return; }
+      draw();
+      const m = document.getElementById("siMsg"); if (m) m.innerHTML = err ? `<span class="danger">${esc(errMsg(err))}</span>` : esc(stopAsked ? "" : t("images_done"));
+    };
+    const go = document.getElementById("siGo"); if (go) go.onclick = () => run(missing);
+    const all = document.getElementById("siAll"); if (all) all.onclick = () => run(cur.steps.map((_, i) => i));
+    document.getElementById("siStop").onclick = () => { stopAsked = true; document.getElementById("siStop").disabled = true; };
+  };
+  draw();
+}
+
+// Ask about a recipe: a short conversation. When the answer comes with a changed recipe (servings, swaps, a diet…),
+// it's previewed with "save as new" / "replace".
+function openAsk(id) {
+  const r = recipeById(id); if (!r) return;
+  const history = [];
+  openSheet(t("ask_title"), `<div class="ask">
+    <p class="sub" style="margin:0 0 10px">${esc(r.name)}</p>
+    <div id="askLog" class="asklog" aria-live="polite"></div>
+    <div class="chips askex" id="askEx">${t("ask_examples").map((q) => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>
+    <form id="askForm" class="askform"><input id="askIn" autocomplete="off" enterkeyhint="send" placeholder="${esc(t("ask_ph"))}" aria-label="${esc(t("act_ask"))}"><button class="primary" id="askGo">${esc(t("act_ask"))}</button></form>
+    <div id="askDraft"></div></div>`);
+  const log = document.getElementById("askLog"), inp = document.getElementById("askIn"), go = document.getElementById("askGo");
+  const add = (cls, html) => { const d = document.createElement("div"); d.className = "bubble " + cls; d.innerHTML = html; log.appendChild(d); d.scrollIntoView({ block: "nearest" }); return d; };
+  const ask = async (q) => {
+    q = q.trim(); if (!q || go.disabled) return;
+    document.getElementById("askEx").hidden = true; inp.value = ""; go.disabled = true;
+    add("me", esc(q));
+    const wait = add("ai", loadingHTML(t("working")));
+    try {
+      const res = await api("POST", "/api/ai/ask", { recipeId: id, question: q, history });
+      wait.innerHTML = esc(res.answer).replace(/\n/g, "<br>");
+      history.push({ q, a: res.answer });
+      const dr = document.getElementById("askDraft");
+      if (res.draft) { dr.className = "askdraft"; offerDraft(dr, r, res.draft, t("ask_change")); } else { dr.innerHTML = ""; dr.className = ""; }
+    } catch (e) { wait.innerHTML = `<span class="danger">${esc(errMsg(e))}</span>`; }
+    go.disabled = false; inp.focus();
+  };
+  document.getElementById("askForm").addEventListener("submit", (e) => { e.preventDefault(); ask(inp.value); });
+  root.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => ask(b.dataset.q)));
+  setTimeout(() => inp.focus(), 50);
 }
 
 /* ---------- Claude: auto-plan ---------- */
 function openFillWeek() {
   if (!state.recipes.length) { openSheet(t("autoplan"), `<p>${esc(t("autoplan_need"))}</p>`); return; }
-  const meals = new Set(["dinner"]);
+  const meals = new Set([mainMeals().includes("dinner") ? "dinner" : mainMeals()[0]]);
   const draw = () => {
     openSheet(t("autoplan_title"), `<div id="fwBody"><p class="sub" style="margin-top:0">${esc(t("autoplan_intro"))}</p>
-    <div class="field"><label>${esc(t("meals_fill"))}</label><div class="chips">${MEALS.map((m) => `<button class="chip" data-fm="${m}" aria-pressed="${meals.has(m)}">${esc(mealName(m))}</button>`).join("")}</div></div>
+    <div class="field"><label>${esc(t("meals_fill"))}</label><div class="chips">${mainMeals().map((m) => `<button class="chip" data-fm="${m}" aria-pressed="${meals.has(m)}">${esc(mealName(m))}</button>`).join("")}</div></div>
     <div class="field"><label for="fw-notes">${esc(t("notes_lbl"))}</label><input id="fw-notes" value="${esc(ui.fwNotes || "")}" placeholder="${esc(t("notes_ph"))}"></div>
     <div class="actions"><button class="primary" id="fw-go">${esc(t("suggest_plan"))}</button></div><div id="fwMsg" style="margin-top:12px"></div></div>`);
     root.querySelectorAll("[data-fm]").forEach((b) => (b.onclick = () => { const m = b.dataset.fm; if (meals.has(m)) meals.delete(m); else meals.add(m); if (!meals.size) meals.add(m); ui.fwNotes = document.getElementById("fw-notes").value; draw(); }));
@@ -1136,7 +1555,7 @@ function openFillWeek() {
     const slots = [];
     for (let i = 0; i < 7; i++) {
       const d = addDays(ui.weekStart, i), k = key(d); if (k < todayKey) continue; const p = state.plan[k] || {};
-      for (const m of MEALS) if (meals.has(m) && !(p[m] && recipeById(p[m]))) slots.push({ date: k, weekday: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()], meal: m });
+      for (const m of mainMeals()) if (meals.has(m) && !(p[m] && recipeById(p[m]))) slots.push({ date: k, weekday: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()], meal: m });
     }
     const msg = document.getElementById("fwMsg");
     if (!slots.length) { msg.innerHTML = `<span class="sub">${esc(t("already_planned"))}</span>`; return; }
@@ -1413,7 +1832,10 @@ document.addEventListener("click", async (e) => {
     const on = tg.checked; if (on) state.checked[d.check] = true; else delete state.checked[d.check]; render();
     api("PUT", "/api/checks", { key: d.check, on }).catch(fail); return;
   }
-  if (d.tx) { openTransform(d.id, d.tx); return; }
+  if (d.translate) { openTransform(d.translate, "translate"); return; }
+  if (d.ask) { openAsk(d.ask); return; }
+  if (d.cook) { openCook(d.cook); return; }
+  if (d.stepimgs) { openStepImages(d.stepimgs); return; }
   if (d.card) { cardAct(d.card); return; }
   if (d.shopmode) { ui.shopMode = d.shopmode; renderShop(); return; }
   if (d.rmphoto !== undefined) { const p = ui.fridgePhotos.splice(+d.rmphoto, 1)[0]; if (p) URL.revokeObjectURL(p.url); renderIdeas(); return; }
@@ -1542,7 +1964,7 @@ async function useAccountLang(l) {
     return;
   }
   buildCatalog();
-  try { me = (await api("GET", "/api/me")).user; await useAccountLang(me.lang); await loadState(); render(); }
+  try { me = (await api("GET", "/api/me")).user; await useAccountLang(me.lang); await Promise.all([loadState(), loadPremium()]); render(); }
   catch (e) { me = null; renderAuth(); }
   backgroundUpdate();
 })();

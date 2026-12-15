@@ -113,6 +113,9 @@ async function updatePacks() {
   return done;
 }
 
+// {ai} in a string is the name of the AI the account uses (Claude, OpenAI, Grok), set by the app.
+let AI_NAME = "Claude";
+function setAiName(n) { AI_NAME = n || "AI"; }
 function t(k, ...a) {
   let v = STR[k] !== undefined ? STR[k] : BASE[k];
   if (v === undefined) return k;
@@ -121,7 +124,7 @@ function t(k, ...a) {
     const n = Number(a[v.$n || 0]);
     v = n === 0 && v.zero !== undefined ? v.zero : (v[pluralRule().select(n)] !== undefined ? v[pluralRule().select(n)] : v.other);
   }
-  return String(v).replace(/\{(\d)(\|lower)?\}/g, (_, i, f) => { const x = a[i] === undefined ? "" : String(a[i]); return f ? x.toLocaleLowerCase(LOCALE[lang]) : x; });
+  return String(v).replace(/\{(\d)(\|lower)?\}/g, (_, i, f) => { const x = a[i] === undefined ? "" : String(a[i]); return f ? x.toLocaleLowerCase(LOCALE[lang]) : x; }).replace(/\{ai\}/g, AI_NAME);
 }
 const pluralCache = {};
 const pluralRule = () => (pluralCache[lang] = pluralCache[lang] || new Intl.PluralRules(LOCALE[lang] || lang));

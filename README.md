@@ -1,6 +1,6 @@
 # Meal Planner
 
-A self-hosted, mobile-first recipe planner. Save recipes, plan breakfast, lunch and dinner across the week, and get a shopping list built from your plan. Claude adds the clever parts: importing recipes from any page or screenshot, translating, rescaling, swapping ingredients, swipeable suggestions, cooking from a photo of your fridge, auto-planning the week and tidying the shopping list by supermarket aisle.
+A self-hosted, mobile-first recipe planner. Save recipes, plan breakfast, lunch and dinner across the week, and get a shopping list built from your plan. AI (Claude, OpenAI or Grok, your choice) adds the clever parts: importing recipes from any page or screenshot, translating, rescaling, swapping ingredients, swipeable suggestions, cooking from a photo of your fridge, auto-planning the week and tidying the shopping list by supermarket aisle.
 
 The UI is available in English, Italian and Japanese, works in light and dark mode, and is designed for phones. Add it to your home screen and it behaves like an app.
 
@@ -8,13 +8,13 @@ The UI is available in English, Italian and Japanese, works in light and dark mo
 
 | Area | What it does |
 | --- | --- |
-| Week | Day strip, three meal slots per day, week navigation, Auto-plan with Claude |
+| Week | Day strip, three meal slots per day, week navigation, Auto-plan with AI |
 | Recipes | Create/edit/delete, photos (camera or gallery), search, illustrated covers when there's no photo |
-| Import | Paste a link: reads the recipe the site publishes for search engines, including the main photo, with no Claude needed. Claude reads pages without that data, pasted text and screenshots (it even crops the dish photo out of a screenshot) |
-| Claude tools | Translate, change servings, swap ingredients (vegetarian, gluten-free…), each with a preview before saving |
+| Import | Paste a link: reads the recipe the site publishes for search engines, including the main photo, with no AI needed. The AI reads pages without that data, pasted text and screenshots (it even crops the dish photo out of a screenshot) |
+| AI tools | Translate, change servings, swap ingredients (vegetarian, gluten-free…), each with a preview before saving |
 | Ideas | Swipe recipe suggestions (right saves, left skips, tap to flip), cook from your fridge by text or photo |
-| Shopping | Ingredients from the week's plan, tick-off list, Claude merges quantities and sorts by aisle |
-| Accounts | Email + password, each person's recipes and plan are private, per-user language and Claude settings |
+| Shopping | Ingredients from the week's plan, tick-off list, AI merges quantities and sorts by aisle |
+| Accounts | Email + password, each person's recipes and plan are private, per-user language and AI provider settings |
 
 ## Quick start (Docker)
 
@@ -59,14 +59,53 @@ meals.example.com {
 
 Then set `TRUST_PROXY=true` and `APP_BIND=127.0.0.1` in `.env` and run `docker compose up -d`, so the app is only reachable through the proxy. A [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) or [Tailscale](https://tailscale.com) works well if you'd rather not open ports.
 
-## Claude
+## AI: Claude, OpenAI or Grok
 
-Every Claude feature runs on the server through the [Anthropic API](https://docs.claude.com/en/api/overview). There are two ways to provide a key, and you can combine them:
+The smart features (ideas, fridge photos, auto-planning, the tidy shopping list, importing from text or screenshots) run on the server through the AI provider each person picks in Settings → Configuration:
 
-1. **Per user (default).** Each person opens Settings → Claude and pastes their own API key from the [Claude Console](https://platform.claude.com/). Usage is billed to their own Anthropic account. Keys are encrypted at rest with AES-256-GCM using `APP_SECRET` and never sent back to the browser. Each user can also pick their model.
-2. **Household key (optional).** Set `ANTHROPIC_API_KEY` in `.env`. Anyone without their own key uses it, billed to you.
+| Provider | API | Keys from |
+| --- | --- | --- |
+| Claude (Anthropic) | [Messages API](https://docs.claude.com/en/api/overview) | [Claude Console](https://platform.claude.com/) |
+| OpenAI | [Responses API](https://developers.openai.com/api/docs) | [OpenAI Platform](https://platform.openai.com/) |
+| Grok (xAI) | Responses API, served by xAI | [xAI Console](https://console.x.ai/) |
 
-Without any key the app still works fully as a planner, and link import still works on sites that publish structured recipes. Claude buttons point people to Settings.
+There are two ways to provide a key, and you can combine them:
+
+1. **Per user (default).** Each person picks a provider in Settings and pastes their own API key for it. Usage is billed to their own account. Everyone can keep a key and a model for each provider and switch between them. Keys are encrypted at rest with AES-256-GCM using `APP_SECRET` and never sent back to the browser.
+2. **Household keys (optional).** Set `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `XAI_API_KEY` in `.env`. Anyone without their own key for that provider uses it, billed to you.
+
+Without any key the app still works fully as a planner, and link import still works on sites that publish structured recipes. AI buttons point people to Settings.
+
+**Test connection** in Settings checks a key with the provider before or after saving it, by asking for its model list, which uses no tokens. It reports a rejected key, an account out of credit or a provider that can't be reached.
+
+**Models stay current on their own.** The model menu appears once a key is saved, and comes from each provider's model list with the key the person uses. It is kept on the server for 6 hours. OpenAI's list is trimmed to chat models (no image, audio, embedding or dated snapshot models), Grok's to text models. If a saved model is retired, the app moves to the default model, or the newest one. Without a key, or when a provider doesn't answer, the built-in list is used. To offer a fixed list instead, set `CLAUDE_MODELS`, `OPENAI_MODELS` or `XAI_MODELS`.
+
+`OPENAI_BASE_URL` and `XAI_BASE_URL` can point at another server that speaks the same Responses API.
+
+### On a recipe
+
+Every recipe has four actions:
+
+| Action | What it does | Needs |
+| --- | --- | --- |
+| **Translate** | Translates the recipe into your language | Any AI provider |
+| **Cook together** | Hands-free mode: one step at a time, read aloud, with timers and spoken questions | Any AI provider |
+| | Live with the camera: the AI watches the pan and talks you through it | OpenAI (Realtime) |
+| | Recipe video: a short clip of the dish being made | Premium |
+| **Step pictures** | One picture per step, shown in the recipe and in cook mode | Premium |
+| **Ask** | Questions about the recipe. Asking for other servings, a swap or a diet change proposes a new version you can save | Any AI provider |
+
+The AI actions are greyed out until the account has an AI set up. The live mode needs camera and microphone access, and the browser connects straight to OpenAI with a short-lived key from the server.
+
+### Premium
+
+Step pictures and recipe videos are Premium. They're made by the Meal Planner Premium service, so there are no providers or keys to set up. They're included on the hosted app. On your own server, add a subscription key to `.env`:
+
+```bash
+SUBSCRIPTION_KEY=your-key
+```
+
+Without a key, the app works as before and the Premium features show a badge that explains how to get them. Settings shows the plan and how much of this month's allowance is used. Step pictures are cleared when a recipe's steps change. The service's API is described in [docs/premium-api.md](docs/premium-api.md).
 
 ### Why not a Claude Pro/Max subscription?
 
@@ -81,9 +120,13 @@ All settings are environment variables (see `.env.example`).
 | `APP_SECRET` | (required) | 32+ random characters. Encrypts stored API keys. Changing it means users must re-enter their keys |
 | `DATABASE_URL` | set by Compose | Postgres connection string |
 | `ALLOW_SIGNUP` | `false` | Allow new accounts (the first one is always allowed) |
-| `ANTHROPIC_API_KEY` | empty | Optional household key |
-| `CLAUDE_MODEL` | `claude-sonnet-5-5` | Default model |
-| `CLAUDE_MODELS` | sonnet, opus, haiku | Models users can choose from |
+| `AI_PROVIDER` | `anthropic` | Provider new accounts start on: `anthropic`, `openai` or `xai` |
+| `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `XAI_API_KEY` | empty | Optional household key for each provider |
+| `CLAUDE_MODEL` / `OPENAI_MODEL` / `XAI_MODEL` | `claude-sonnet-5-5` / `gpt-6.2-sol` / `grok-4.7` | Default model for each provider |
+| `CLAUDE_MODELS` / `OPENAI_MODELS` / `XAI_MODELS` | live from each provider | A fixed list of models users can choose from, instead of the provider's live list |
+| `SUBSCRIPTION_KEY` | — | Unlocks Premium (step pictures, recipe videos) on this server |
+| `OPENAI_REALTIME_MODEL` | `gpt-realtime-2.1` | Model for live cooking with the camera |
+| `ANTHROPIC_BASE_URL` / `OPENAI_BASE_URL` / `XAI_BASE_URL` | the providers' own | API addresses (for a proxy or a compatible server) |
 | `TRUST_PROXY` | `false` | Trust `X-Forwarded-*` headers from your reverse proxy |
 | `COOKIE_SECURE` | `auto` | Secure cookies on HTTPS requests |
 | `SESSION_DAYS` | `60` | How long a sign-in lasts |
@@ -131,7 +174,7 @@ Migrations in `src/migrations` run automatically at start-up (`npm run migrate` 
 
 All of the app's text comes from language packs in `public/catalog/<lang>/`:
 
-- `strings.json`: the interface text. `_meta` gives the language's name, its locale (for dates and plurals) and the English name used in instructions to Claude. `{0}` is an argument, `{0|lower}` lowercases it, and a plural is an object such as `{"one": "{0} serving", "other": "{0} servings"}`.
+- `strings.json`: the interface text. `_meta` gives the language's name, its locale (for dates and plurals) and the English name used in instructions to the AI. `{0}` is an argument, `{0|lower}` lowercases it, and a plural is an object such as `{"one": "{0} serving", "other": "{0} servings"}`.
 - `items.txt`: the shopping catalog, one item per line (`id | category | name;synonym`). The id links the same item across languages.
 - `examples.json`: the example recipes given to new accounts.
 
@@ -152,7 +195,7 @@ createdb mealplanner_test
 TEST_DATABASE_URL=postgres://mealplanner:mealplanner@localhost:5432/mealplanner_test npm test
 ```
 
-The API tests wipe that database, start the server, and replace Claude and recipe websites with local fakes, so they spend no credits. Without `TEST_DATABASE_URL` only the unit tests run. CI runs both on every push and also builds the Docker image.
+The API tests wipe that database, start the server, and replace the AI providers and recipe websites with local fakes, so they spend no credits. Without `TEST_DATABASE_URL` only the unit tests run. CI runs both on every push and also builds the Docker image.
 
 ### Project layout
 
@@ -162,10 +205,10 @@ src/
   config.js          environment variables
   db.js, migrations/ Postgres client (postgres.js) and schema
   auth.js            sessions (HttpOnly cookie, hashed tokens in the DB)
-  routes/            account, recipes/plan/shopping, photos, Claude + link import
-  ai/                Anthropic API client and prompts
+  routes/            account, recipes/plan/shopping, photos, AI + link import
+  ai/                AI client (Claude, OpenAI, Grok) and prompts
   import/            safe page fetching and schema.org recipe parsing
-  seed.js            example recipes for new accounts (en/it/ja)
+  packs.js           language packs (public/catalog): strings, shopping catalog, example recipes
 public/              the app: index.html, app.js, i18n.js, styles.css (no build step)
 test/                node:test unit and API tests
 ```
@@ -174,7 +217,7 @@ test/                node:test unit and API tests
 
 - Passwords are hashed with scrypt; sessions are random tokens stored hashed, in HttpOnly SameSite cookies.
 - Every state-changing request needs an app-only header and a matching Origin, which blocks cross-site requests.
-- Sign-in, sign-up, Claude and import endpoints are rate limited.
+- Sign-in, sign-up, AI and import endpoints are rate limited.
 - Each user can only read and change their own recipes, plan and photos.
 - Link import refuses private and internal network addresses at connect time (so DNS tricks can't reach your LAN or cloud metadata), caps download size and follows at most a few redirects.
 - Uploaded photos are checked by their actual bytes and served with `nosniff`. The app sends a strict Content-Security-Policy.
