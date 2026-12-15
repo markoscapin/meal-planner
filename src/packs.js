@@ -57,5 +57,5 @@ export function packText(lang, key, params = []) {
     let x = params[i] === undefined ? "" : String(params[i]);
     if (x.startsWith("@")) x = look(x.slice(1)) ?? x.slice(1);
     return f ? x.toLowerCase() : x;
-  });
+  }).replace(/\{ai\}/g, "AI"); // the client shows the account's AI name instead
 }

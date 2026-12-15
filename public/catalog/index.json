@@ -6,15 +6,15 @@
       "name": "English",
       "locale": "en-US",
       "prompt": "English",
-      "version": 8,
-      "strings": 354,
+      "version": 15,
+      "strings": 442,
       "items": 571,
-      "sha256": "2d245442a7593bc3921b78b1b1dd9b3e4047dee78f63c629d59613c9bf19e8a1",
+      "sha256": "910a927bdc6f08f06d660cd390d3308ee6319cf60300ec01639279949279346e",
       "files": {
         "strings": {
           "file": "en/strings.json",
-          "bytes": 17220,
-          "sha256": "907391699394b018e81b7dd863bb559da094c2ff2e8ad11a784938c93bad8ef7"
+          "bytes": 22050,
+          "sha256": "a74e9149d92a8c1cca6082430743c34ee6b74f2c39dc2aa8c60a115c0a1a989f"
         },
         "items": {
           "file": "en/items.txt",
@@ -33,15 +33,15 @@
       "name": "Italiano",
       "locale": "it-IT",
       "prompt": "Italian",
-      "version": 8,
-      "strings": 353,
+      "version": 15,
+      "strings": 441,
       "items": 571,
-      "sha256": "982fa3c555bad2a18be562317cf3f91af83397b9db7d38ac0e5db329653be504",
+      "sha256": "1792c2a48af3dc84ff637deb74edc2034ee131c147059abe1593c4371d6eb203",
       "files": {
         "strings": {
           "file": "it/strings.json",
-          "bytes": 18355,
-          "sha256": "5b9f782a9eb0ece307cec75136655cace69185f98c41a96ab467a73a9d3587be"
+          "bytes": 23621,
+          "sha256": "cef850733d88d706ae66d5cf5152df61bbe826feb53f97b028484fdc24c5c9ed"
         },
         "items": {
           "file": "it/items.txt",
@@ -60,15 +60,15 @@
       "name": "日本語",
       "locale": "ja-JP",
       "prompt": "Japanese",
-      "version": 8,
-      "strings": 353,
+      "version": 15,
+      "strings": 441,
       "items": 571,
-      "sha256": "c28906f8ba21ed4d8f82766663ae182578eccc225a603f47ed551dda9e5c2de9",
+      "sha256": "1920655bc39bc082eb91048262eef233128006c9cf7cd5bbc9384589865aea17",
       "files": {
         "strings": {
           "file": "ja/strings.json",
-          "bytes": 21433,
-          "sha256": "72ff484cceca0d4b97fd6e30e3a441d454532b7681d642c2857292c3c0935ae0"
+          "bytes": 27789,
+          "sha256": "6ead7dafe6e5044910eab8b9fab4666a9da4246053867dd89a75b0eb41e0ed16"
         },
         "items": {
           "file": "ja/items.txt",

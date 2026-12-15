@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 process.env.APP_SECRET ||= "test-secret-test-secret-test-secret-0123456789";
 const { hashPassword, verifyPassword, encryptSecret, decryptSecret } = await import("../src/lib/security.js");
-const { parseJsonReply } = await import("../src/ai/claude.js");
+const { parseJsonReply } = await import("../src/ai/llm.js");
 
 test("password hashing round trip", async () => {
   const h = await hashPassword("correct horse battery");

@@ -33,6 +33,28 @@ export function registerPhotoRoutes(r) {
     return { id: await storePhoto(u.id, buf) };
   });
 
+  // Recipe videos, with byte ranges (Safari won't play a video without them).
+  r.get("/api/videos/:id", async (ctx) => {
+    const u = requireUser(ctx);
+    if (!UUID.test(ctx.params.id)) throw new HttpError(404, "not_found", "err_not_found");
+    const [v] = await sql`select mime, octet_length(data) as size from videos where id = ${ctx.params.id} and user_id = ${u.id}`;
+    if (!v) throw new HttpError(404, "not_found", "err_not_found");
+    const size = Number(v.size), m = /^bytes=(\d*)-(\d*)$/.exec(ctx.req.headers.range || "");
+    let start = 0, end = size - 1;
+    if (m) {
+      if (m[1]) { start = Number(m[1]); if (m[2]) end = Math.min(Number(m[2]), size - 1); }
+      else if (m[2]) start = Math.max(0, size - Number(m[2]));
+      if (start > end || start >= size) { ctx.res.writeHead(416, { "content-range": `bytes */${size}` }); ctx.res.end(); return; }
+    }
+    const [part] = await sql`select substring(data from ${start + 1} for ${end - start + 1}) as chunk from videos where id = ${ctx.params.id}`;
+    ctx.res.writeHead(m ? 206 : 200, {
+      "content-type": v.mime, "content-length": end - start + 1, "accept-ranges": "bytes",
+      ...(m ? { "content-range": `bytes ${start}-${end}/${size}` } : {}),
+      "cache-control": "private, max-age=31536000, immutable", "x-content-type-options": "nosniff",
+    });
+    ctx.res.end(part.chunk);
+  });
+
   r.get("/api/photos/:id", async (ctx) => {
     const u = requireUser(ctx);
     if (!UUID.test(ctx.params.id)) throw new HttpError(404, "not_found", "err_photo_gone");

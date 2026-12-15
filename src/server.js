@@ -16,12 +16,14 @@ const MIME = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json", ".json": "application/json", ".txt": "text/plain; charset=utf-8",
 };
+// The live cooking session connects the browser straight to OpenAI's Realtime API (WebRTC signalling over HTTPS).
+const LIVE_ORIGIN = (() => { try { return new URL(config.ai.openai.baseUrl).origin; } catch { return ""; } })();
 const SECURITY_HEADERS = {
-  "content-security-policy": "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+  "content-security-policy": `default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' ${LIVE_ORIGIN}; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`,
   "x-content-type-options": "nosniff",
   "referrer-policy": "same-origin",
   "x-frame-options": "DENY",
-  "permissions-policy": "camera=(self), geolocation=(), microphone=()",
+  "permissions-policy": "camera=(self), geolocation=(), microphone=(self)",
 };
 
 export function buildRouter() {

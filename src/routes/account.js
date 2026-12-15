@@ -6,9 +6,12 @@ import { createSession, destroySession, requireUser, clientIp } from "../auth.js
 import { seedExamples, relocalizeExamples, releasePhoto } from "./recipes.js";
 import { refreshGravatar } from "../gravatar.js";
 import { isLang } from "../packs.js";
+import { PROVIDERS, isProvider, providerOf, aiSummary, keyFor, modelsFor } from "../ai/llm.js";
+import { listModels, pickModel, probeModels } from "../ai/models.js";
 
 const loginLimit = rateLimiter({ windowMs: 15 * 60 * 1000, max: 10 });
 const signupLimit = rateLimiter({ windowMs: 60 * 60 * 1000, max: 10 });
+const aiTestLimit = rateLimiter({ windowMs: 60 * 1000, max: 10 });
 
 export function publicUser(u) {
   return {
@@ -24,15 +27,18 @@ export function publicUser(u) {
       gravatar: !!u.gravatar,
       gravatarAvailable: config.gravatar,
     },
-    ai: {
-      hasOwnKey: !!u.ai_key_enc,
-      last4: u.ai_key_last4 || null,
-      model: u.ai_model || config.defaultModel,
-      householdKey: !!config.anthropicApiKey,
-      ready: !!u.ai_key_enc || !!config.anthropicApiKey,
-    },
-    models: config.models,
+    meals: u.meals || ["breakfast", "lunch", "dinner"],
+    ai: aiSummary(u),
   };
+}
+
+// The meals the plan shows: any of breakfast, lunch, dinner (at least one), plus "sides" for side dishes.
+const MEAL_CHOICES = ["breakfast", "lunch", "dinner", "sides"];
+function validMeals(v) {
+  if (!Array.isArray(v)) throw new HttpError(400, "invalid", "err_meals_need_one");
+  const set = new Set(v.filter((m) => MEAL_CHOICES.includes(m)));
+  if (!["breakfast", "lunch", "dinner"].some((m) => set.has(m))) throw new HttpError(400, "invalid", "err_meals_need_one");
+  return MEAL_CHOICES.filter((m) => set.has(m));
 }
 
 function validEmail(v) {
@@ -122,7 +128,8 @@ export function registerAccountRoutes(r) {
     const body = await readJson(ctx.req);
     const name = body.name !== undefined ? str(body.name, { max: 80 }) || "" : u.name;
     const lang = isLang(body.lang) ? body.lang : u.lang;
-    const [nu] = await sql`update users set name = ${name}, lang = ${lang} where id = ${u.id} returning *`;
+    const meals = body.meals !== undefined ? validMeals(body.meals) : u.meals;
+    const [nu] = await sql`update users set name = ${name}, lang = ${lang}, meals = ${meals} where id = ${u.id} returning *`;
     if (lang !== u.lang) await relocalizeExamples(u.id, lang);
     return { user: publicUser(nu) };
   });
@@ -136,29 +143,72 @@ export function registerAccountRoutes(r) {
     return { ok: true };
   });
 
-  // Claude settings for this user: their own Anthropic API key and preferred model.
+  // AI settings: which provider to use, and for any provider your own API key and preferred model.
+  // { provider } switches; apiKey and model apply to `provider` if given, else to the active one.
   r.put("/api/me/ai", async (ctx) => {
     const u = requireUser(ctx);
     const body = await readJson(ctx.req);
-    let model = u.ai_model;
-    if (body.model !== undefined) {
-      if (!config.models.includes(body.model)) throw new HttpError(400, "invalid_model", "err_invalid_model");
-      model = body.model;
-    }
-    let enc = u.ai_key_enc, last4 = u.ai_key_last4;
+    if (body.provider !== undefined && !isProvider(body.provider)) throw new HttpError(400, "invalid_provider", "err_invalid_provider");
+    const p = body.provider || providerOf(u), creds = { ...(u.ai_creds || {}) }, c = { ...(creds[p] || {}) };
+    let key = null;
     if (body.apiKey !== undefined && body.apiKey !== "") {
-      const key = str(body.apiKey, { max: 300, required: true, field: "field_api_key" });
-      if (!/^sk-ant-[A-Za-z0-9_\-]{20,}$/.test(key)) throw new HttpError(400, "invalid_key_format", "err_invalid_key_format");
-      enc = encryptSecret(key);
-      last4 = key.slice(-4);
+      key = str(body.apiKey, { max: 300, required: true, field: "field_api_key" }).trim();
+      if (!PROVIDERS[p].validKey(key)) throw new HttpError(400, "invalid_key_format", "err_invalid_key_format", PROVIDERS[p].vendor, PROVIDERS[p].keyHint);
+      c.enc = encryptSecret(key);
+      c.last4 = key.slice(-4);
     }
-    const [nu] = await sql`update users set ai_key_enc = ${enc}, ai_key_last4 = ${last4}, ai_model = ${model} where id = ${u.id} returning *`;
+    // Models are checked against what the provider offers this key (fetched now if not known yet).
+    const { models } = await listModels(p, key || keyFor(u, p));
+    if (body.model !== undefined) {
+      if (!models.includes(body.model)) throw new HttpError(400, "invalid_model", "err_invalid_model");
+      c.model = body.model;
+    }
+    creds[p] = c;
+    const [nu] = await sql`update users set ai_provider = ${p}, ai_creds = ${sql.json(creds)} where id = ${u.id} returning *`;
     return { user: publicUser(nu) };
   });
 
+  // Test the connection to a provider: { provider, apiKey? }. Uses the key typed in Settings (not saved) or else the
+  // key the account would use. Asks the provider for its model list, which costs no tokens.
+  r.post("/api/me/ai/test", async (ctx) => {
+    const u = requireUser(ctx);
+    if (!aiTestLimit(u.id)) throw new HttpError(429, "rate_limited", "err_rate_claude");
+    const body = await readJson(ctx.req);
+    if (body.provider !== undefined && !isProvider(body.provider)) throw new HttpError(400, "invalid_provider", "err_invalid_provider");
+    const p = body.provider || providerOf(u);
+    let key = typeof body.apiKey === "string" ? body.apiKey.trim() : "";
+    if (key && !PROVIDERS[p].validKey(key)) throw new HttpError(400, "invalid_key_format", "err_invalid_key_format", PROVIDERS[p].vendor, PROVIDERS[p].keyHint);
+    if (!key) key = keyFor(u, p);
+    if (!key) throw new HttpError(400, "ai_not_configured", "test_need_key");
+    let models;
+    try { models = await probeModels(p, key); }
+    catch (e) {
+      // A missing model list means the address is wrong or the provider is down, not that a model is missing.
+      if (e.code === "ai_model_unavailable") throw new HttpError(502, "ai_unavailable", "err_ai_unavailable");
+      throw e;
+    }
+    return { ok: true, provider: p, models: models.length };
+  });
+
+  // The models a provider offers this account, live from the provider when it has a key.
+  // ?provider= (default: the active one). { models, live, model }: `model` is the one that would be used.
+  r.get("/api/me/ai/models", async (ctx) => {
+    const u = requireUser(ctx);
+    const q = ctx.url.searchParams.get("provider");
+    if (q && !isProvider(q)) throw new HttpError(400, "invalid_provider", "err_invalid_provider");
+    const p = q || providerOf(u);
+    const { models, live } = await modelsFor(u, p);
+    return { provider: p, models, live, model: pickModel(p, models, (u.ai_creds && u.ai_creds[p] || {}).model) };
+  });
+
+  // Forget your own key for a provider (the active one unless { provider } says otherwise).
   r.delete("/api/me/ai", async (ctx) => {
     const u = requireUser(ctx);
-    const [nu] = await sql`update users set ai_key_enc = null, ai_key_last4 = null where id = ${u.id} returning *`;
+    const body = await readJson(ctx.req).catch(() => ({}));
+    const p = isProvider(body && body.provider) ? body.provider : providerOf(u);
+    const creds = { ...(u.ai_creds || {}) };
+    if (creds[p]) { const { enc, last4, ...rest } = creds[p]; creds[p] = rest; }
+    const [nu] = await sql`update users set ai_creds = ${sql.json(creds)} where id = ${u.id} returning *`;
     return { user: publicUser(nu) };
   });
 
