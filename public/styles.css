@@ -21,8 +21,7 @@
 html,body{height:100%}
 body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.42;-webkit-tap-highlight-color:transparent;letter-spacing:-.005em}
 body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
-  background:radial-gradient(38% 30% at 18% 12%,var(--blob1),transparent 70%),radial-gradient(42% 34% at 88% 30%,var(--blob2),transparent 70%),radial-gradient(46% 36% at 30% 85%,var(--blob3),transparent 70%);
-  filter:blur(10px)}
+  background:radial-gradient(38% 30% at 18% 12%,var(--blob1),transparent 70%),radial-gradient(42% 34% at 88% 30%,var(--blob2),transparent 70%),radial-gradient(46% 36% at 30% 85%,var(--blob3),transparent 70%)}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;transition:transform .15s ease,background-color .2s ease}
 button:active{transform:scale(.97)}
@@ -47,7 +46,13 @@ h1{font-weight:700;font-size:2rem;margin:0;letter-spacing:-.025em;text-wrap:bala
 
 /* Week strip */
 .weeknav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-block:2px 10px}
-.weeknav .label{font-weight:600;font-variant-numeric:tabular-nums}
+.weekpick{position:relative;margin-right:auto;min-width:0}
+.weeknav .label{font-weight:600;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;padding:8px 10px;border-radius:999px;white-space:nowrap}
+.weeknav .label svg{width:17px;height:17px;color:var(--accent);flex:none}
+@media (hover:hover){.weeknav .label:hover{background:var(--glass)}}
+/* The native date picker, opened from the range button; kept under it so the picker appears there. */
+#weekdate{position:absolute;inset:auto 0 0 0;width:100%;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+.todaybtn[hidden]{display:none}
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:18px;border-radius:26px;padding:5px}
 .day{border:0;background:transparent;border-radius:20px;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px}
 .day .dw{font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
@@ -93,9 +98,25 @@ h1{font-weight:700;font-size:2rem;margin:0;letter-spacing:-.025em;text-wrap:bala
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;pointer-events:none;
   padding:0 max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 nav.tabs .in{pointer-events:auto;max-width:420px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);border-radius:999px;padding:5px;background:var(--glass-strong)}
-nav.tabs button{background:none;border:0;border-radius:999px;padding:7px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:.7rem;font-weight:600}
-nav.tabs button svg{width:22px;height:22px}
-nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent-soft)}
+nav.tabs .in button{background:none;border:0;border-radius:999px;padding:7px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:.7rem;font-weight:600}
+nav.tabs .in button svg{width:22px;height:22px}
+nav.tabs .in button[aria-current="page"]{color:var(--accent);background:var(--accent-soft)}
+nav.tabs .in{position:relative}
+nav.tabs .in button{position:relative;z-index:1}
+/* With the gliding pill in place, it draws the highlight instead of the button. */
+nav.tabs .tabpill ~ button[aria-current="page"]{background:none}
+.tabpill{position:absolute;left:0;top:0;border-radius:999px;background:var(--accent-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 22%,transparent);pointer-events:none;
+  transition:opacity .25s,scale .3s cubic-bezier(.3,1.6,.5,1),box-shadow .3s,background-color .3s;will-change:translate,width}
+/* Dragging the bubble: it lifts, grows and turns glassy; the tab under it lights up instead of the open one. */
+nav.tabs .in{touch-action:none;-webkit-user-select:none;user-select:none}
+nav.tabs.dragging .tabpill{scale:1.14;background:color-mix(in srgb,var(--accent) 24%,var(--glass-strong));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent),0 10px 26px var(--glass-shade),0 0 0 6px color-mix(in srgb,var(--accent) 10%,transparent);
+  -webkit-backdrop-filter:blur(6px) saturate(1.6);backdrop-filter:blur(6px) saturate(1.6)}
+nav.tabs.dragging .in button{transition:color .15s}
+nav.tabs.dragging .in button[aria-current="page"]:not(.hot){color:var(--muted)}
+nav.tabs.dragging .in button.hot{color:var(--accent)}
+nav.tabs.dragging .in button.hot svg{transform:scale(1.12);transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+nav.tabs.dragging{cursor:grabbing}
 
 /* Sheet */
 .scrim{position:fixed;inset:0;background:rgba(10,14,10,.22);z-index:20}
@@ -156,8 +177,6 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 .seg,.panel{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--glass-edge);box-shadow:0 8px 28px var(--glass-shade),inset 0 1px 0 var(--glass-edge)}
 .round{background:var(--glass-strong);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--glass-edge);box-shadow:0 8px 28px var(--glass-shade)}
 .hright{display:flex;gap:8px;align-items:center;flex:none}
-.langbtn{width:auto;padding:0 11px 0 9px;gap:5px;display:flex;font-size:.78rem;font-weight:700;letter-spacing:.04em}
-.langbtn svg{width:17px;height:17px}
 header.top{align-items:center}
 .photorow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .photobtn{display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;font-size:.9rem;text-align:center}
@@ -213,3 +232,267 @@ body{margin:0}
 img{max-width:100%}
 [hidden]{display:none!important}
 #app{padding-top:env(safe-area-inset-top,0px)}
+
+/* Shopping tiles: tap to move an item to "got it" */
+.tidybtn{width:100%;margin-bottom:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px;margin-bottom:6px}
+.tile{aspect-ratio:1;border-radius:18px;border:1px solid rgba(255,255,255,.25);padding:8px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;min-width:0;
+  background:var(--accent);color:var(--accent-ink);box-shadow:0 6px 16px var(--accent-soft),inset 0 1px 0 rgba(255,255,255,.3)}
+.tile .ti{display:grid;place-items:center;width:44%;max-width:46px;aspect-ratio:1;margin-bottom:2px}
+.tile .ti svg{width:100%;height:100%}
+.tilewrap{position:relative;min-width:0}
+.tilewrap .tile{width:100%}
+.tedit{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:transparent;color:var(--accent-ink);opacity:.75}
+.tedit svg{width:16px;height:16px}
+.tilewrap:has(.done) .tedit{color:var(--muted)}
+.tedit:hover,.tedit:focus-visible{opacity:1;background:rgba(255,255,255,.18)}
+.addbar{display:flex;gap:8px;margin-bottom:14px}
+.addbar input{flex:1;min-width:0;border-radius:999px;padding:11px 16px;border:1px solid var(--glass-edge);background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:0 8px 28px var(--glass-shade)}
+.addbar input::placeholder{color:var(--muted)}
+.addbar .primary{width:46px;height:46px;padding:0;font-size:1.5rem;line-height:1;flex:none}
+.tile .tn{font-weight:650;font-size:.84rem;line-height:1.2;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile .tq{font-size:.72rem;opacity:.85;line-height:1.15;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.tile.done{background:var(--glass);color:var(--muted);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-color:var(--glass-edge);box-shadow:0 4px 14px var(--glass-shade)}
+.tile.done .ti{opacity:.6}
+#app[data-view="shop"] .aisle{margin-top:18px}
+@media (hover:hover){.tile:hover{filter:brightness(1.06)}}
+
+/* ---------- Larger screens: everything above is the phone layout; these only add to it ---------- */
+.weekgrid{display:none}
+@media (hover:hover){
+  .slot:hover,.rcard:hover,.wslot:hover{border-color:var(--accent)}
+  .ghost:hover,.iconbtn:hover{background:var(--glass-strong)}
+  nav.tabs .in button:hover{color:var(--fg)}
+}
+
+/* Tablet and up: centered dialogs instead of bottom sheets, two-column recipe list */
+@media (min-width:768px){
+  .wrap{max-width:720px;padding-left:24px;padding-right:24px}
+  h1{font-size:2.3rem}
+  header.top{padding-block:28px 16px}
+  .sheet{left:50%;right:auto;top:50%;bottom:auto;width:min(600px,calc(100vw - 48px));max-height:min(86vh,900px);transform:translate(-50%,-50%);margin:0;animation:pop .22s ease-out}
+  .sheet .grab{display:none}
+  .sheet .sh{padding:18px 24px 8px}
+  .sheet .sb{padding:4px 24px 24px;max-width:none}
+  .scrim{background:rgba(10,14,10,.34)}
+  #app[data-view="recipes"] .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+  #app[data-view="recipes"] .actions,#app[data-view="recipes"] .search{max-width:560px}
+  .slot .mt{width:100px}
+  .tiles{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+  .sheet .cv-hero{aspect-ratio:16/7}
+}
+@keyframes pop{from{transform:translate(-50%,-48%) scale(.98);opacity:.4}to{transform:translate(-50%,-50%);opacity:1}}
+@media (min-width:768px) and (prefers-reduced-motion:reduce){.sheet{animation:none}}
+
+/* Desktop: tab bar becomes a sidebar, content widens */
+@media (min-width:1024px){
+  nav.tabs{top:0;bottom:auto;right:auto;width:232px;padding:28px 0 0 20px}
+  nav.tabs .in{width:100%;max-width:none;margin:0;display:flex;flex-direction:column;gap:4px;border-radius:28px;padding:12px}
+  nav.tabs .in button{flex-direction:row;justify-content:flex-start;gap:12px;padding:11px 14px;font-size:.95rem;border-radius:16px}
+  nav.tabs .in button svg{width:21px;height:21px}
+  .wrap{max-width:none;margin:0;padding:0 40px 48px 272px}
+  /* every tab shares the same left edge and width, next to the sidebar */
+  .wrap > *{max-width:1240px;margin-left:0;margin-right:0}
+  #app[data-view="auth"]{padding-left:40px}
+  #app[data-view="auth"] > .auth{max-width:420px;padding-top:12vh}
+  .toast{bottom:28px;left:calc(50% + 116px)}
+  #app[data-view="ideas"] .deck{max-width:520px}
+  #app[data-view="ideas"] .deckbtns{max-width:520px}
+  .tidybtn{width:auto;padding-inline:28px}
+  #app[data-view="shop"] .seg{max-width:360px}
+  .addbar{max-width:560px}
+}
+
+/* Wide desktop: the whole week as a grid */
+@media (min-width:1180px){
+  #app[data-view="week"] .days,#app[data-view="week"] .meals,#app[data-view="week"] .dayhead{display:none}
+  #app[data-view="week"] .dayrow{justify-content:flex-end;margin-top:-8px}
+  .weeknav{justify-content:flex-start;gap:14px}
+  .weeknav .label{font-size:1.15rem}
+  .weekpick{order:-1}
+  .weekgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+  .wcol{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .wch{display:flex;align-items:baseline;gap:6px;padding:4px 6px 2px}
+  .wch .dw{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700}
+  .wch .dn{font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums}
+  .wcol.today .wch .dn,.wcol.today .wch .dw{color:var(--accent)}
+  .wslot{border-radius:18px;padding:8px;height:clamp(140px,11vw,170px);overflow:hidden;display:flex;flex-direction:column;align-items:stretch;gap:4px;text-align:left;
+    background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--glass-edge);box-shadow:0 6px 20px var(--glass-shade),inset 0 1px 0 var(--glass-edge)}
+  .wslot .mt{font-size:.64rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;padding:0 2px}
+  .wslot .wn{font-weight:600;font-size:.88rem;line-height:1.25;padding:0 2px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .wslot.empty{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border:1.5px dashed var(--line);padding:10px}
+  .wslot.empty .plus{margin:auto;font-size:1.5rem;color:var(--muted);font-weight:300}
+  .cv-wk{width:100%;aspect-ratio:16/10;border-radius:12px}
+  .cv-wk svg{width:auto;height:46%}
+}
+
+/* Dialogs: keep the floating tab bar out of the way and the content behind from showing through */
+body:has(#sheetRoot .sheet) nav.tabs{visibility:hidden}
+.sheet{background:color-mix(in srgb,var(--bg) 90%,transparent)}
+@media (min-width:1024px){body:has(#sheetRoot .sheet) nav.tabs{visibility:visible}}
+
+/* Shopping: hold-to-edit feedback, suggestions, undo toast */
+.tile{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;transition:transform .15s ease,filter .2s ease}
+.tile.pressing{transform:scale(.93);transition:transform .48s cubic-bezier(.3,0,.2,1)}
+.tile.flash{animation:flash .9s ease}
+@keyframes flash{0%,100%{transform:none}30%{transform:scale(1.08);box-shadow:0 0 0 4px var(--accent-soft),0 10px 24px var(--accent-soft)}}
+@media (prefers-reduced-motion:reduce){.tile.pressing{transform:none}.tile.flash{animation:none;outline:3px solid var(--accent)}}
+/* On touch screens the hold replaces the corner button; it stays for keyboards and screen readers */
+@media (hover:none){.tedit{opacity:0;pointer-events:none}.tedit:focus-visible{opacity:1}}
+.sugs{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 14px}
+.sugs:empty{display:none}
+.sug{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--glass-edge);background:var(--glass-strong);border-radius:999px;padding:6px 13px 6px 8px;font-size:.88rem;font-weight:600;box-shadow:0 4px 12px var(--glass-shade)}
+.sug .ti{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:var(--accent);color:var(--accent-ink);padding:3px}
+.sug .ti svg{width:100%;height:100%}
+.sug.back .ti{background:var(--line);color:var(--muted)}
+.sugtag{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.toast{display:flex;align-items:center;gap:14px;max-width:calc(100vw - 32px)}
+.toast button{border:0;background:none;color:var(--accent);font-weight:700;padding:2px 0;font-size:inherit}
+
+/* Item photos (e.g. a specific brand) */
+.tile .ti.pic{width:62%;max-width:72px;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.tile .ti.pic img{width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none;pointer-events:none}
+.tile.done .ti.pic{filter:grayscale(1)}
+.sug .ti.pic{padding:0;overflow:hidden;background:#fff}
+.sug .ti.pic img{width:100%;height:100%;object-fit:cover}
+.iephoto{position:relative;margin-bottom:8px;border-radius:16px;overflow:hidden;background:var(--glass);border:1px solid var(--line)}
+.iephoto img{display:block;width:100%;max-height:260px;object-fit:contain;background:#fff}
+.iephoto .iconbtn{position:absolute;top:8px;right:8px;width:34px;height:34px;background:rgba(0,0,0,.55);color:#fff;border:0}
+.iephoto-ph{padding:28px;display:grid;place-items:center}
+
+/* Live camera (desktop browsers; phones use their own camera app) */
+.camview{position:fixed;inset:0;z-index:40;background:#000;display:flex;flex-direction:column}
+.camview video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
+.camstatus{position:absolute;top:40%;left:0;right:0;text-align:center;color:#fff;padding:0 24px;margin:0}
+.cambar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:18px 24px calc(18px + env(safe-area-inset-bottom,0px))}
+.cambar .ghost{color:#fff;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2);justify-self:start}
+.cambar [data-cam="flip"]{justify-self:end}
+.shutter{width:72px;height:72px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.25);padding:0;box-shadow:inset 0 0 0 4px #000}
+.shutter:not(:disabled):hover{background:#fff}
+.shutter:disabled{opacity:.4}
+.camview.snap video{animation:snap .25s ease}
+@keyframes snap{50%{filter:brightness(2.2)}}
+html.no-camera label[for$="-cam"]{display:none}
+
+/* Language picker */
+.catrow{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border-radius:14px;padding:12px 14px}
+.catlist{display:flex;flex-direction:column;gap:8px}
+.catitem{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:16px;padding:6px 8px 6px 4px;background:var(--glass)}
+.catitem.sel{border-color:var(--accent);background:var(--accent-soft)}
+.catpick{flex:1;min-width:0;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;border:0;background:none;padding:8px 6px}
+.catpick .radio{grid-row:1 / span 2;width:20px;height:20px;border-radius:50%;border:2px solid var(--muted)}
+.catitem.sel .radio{border-color:var(--accent);background:radial-gradient(circle,var(--accent) 45%,transparent 50%)}
+.catname{font-weight:650}
+.catmeta{font-size:.8rem;color:var(--muted)}
+
+/* Account picture (header button and settings page) */
+.avatarbtn{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;box-shadow:0 0 0 2px var(--glass-edge),0 4px 14px var(--glass-shade)}
+.avatarbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.avatar{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;overflow:hidden;
+  background:linear-gradient(135deg,hsl(var(--h) 55% 52%),hsl(calc(var(--h) + 40) 60% 40%));color:#fff;font-weight:700;font-size:.95rem;letter-spacing:.02em;user-select:none}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar.xl{width:84px;height:84px;flex:none;font-size:1.7rem;box-shadow:0 0 0 3px var(--glass-edge),0 8px 24px var(--glass-shade)}
+
+/* Settings page */
+.pagehead{display:flex;align-items:center;gap:10px;min-width:0}
+.pagehead .iconbtn svg{width:20px;height:20px}
+.settings{display:flex;flex-direction:column;gap:16px;padding-bottom:24px}
+.setcard{border-radius:24px;padding:18px 18px 20px}
+.setcard h2{margin:0 0 14px;font-size:1.1rem}
+.acct{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+.acctinfo{min-width:0}
+.acctname{font-weight:700;font-size:1.15rem;overflow-wrap:anywhere}
+.acctinfo .sub{overflow-wrap:anywhere}
+.photorow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.photorow .photobtn,.photorow button{flex:1 1 140px}
+.switchrow{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:16px;margin-bottom:16px;cursor:pointer}
+.switchrow input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent);flex:none}
+.switchrow > span{display:flex;flex-direction:column;gap:3px}
+.inrow{display:flex;gap:8px}
+.inrow input{flex:1;min-width:0}
+@media (min-width:1024px){
+  .settings{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}
+  .settings > section:first-child{grid-row:span 2}
+}
+
+/* ---------- Motion: page transitions (View Transitions API), card stack behind sheets ---------- */
+@media not (prefers-reduced-motion:reduce){
+  #app{view-transition-name:page}
+  nav.tabs{view-transition-name:tabbar}
+  .avatarbtn,.avatar.xl{view-transition-name:me}
+  /* During a push or pop each page is an opaque card (the same background as the app), so the new one covers the old. */
+  html[data-vt="push"] #app,html[data-vt="pop"] #app{min-height:100vh;min-height:100dvh;background-color:var(--bg);
+    background-image:radial-gradient(38% 30% at 18% 12%,var(--blob1),transparent 70%),radial-gradient(42% 34% at 88% 30%,var(--blob2),transparent 70%),radial-gradient(46% 36% at 30% 85%,var(--blob3),transparent 70%);
+    background-attachment:fixed;background-size:140vw 140vh;background-position:-20vw -20vh;background-repeat:no-repeat}
+  ::view-transition-old(root),::view-transition-new(root){animation:none}
+  /* The tab bar stays put; its pill animates live. */
+  ::view-transition-group(tabbar){animation:none}
+  ::view-transition-old(tabbar){display:none}
+  ::view-transition-new(tabbar){animation:none}
+  /* Your picture flies between the header and the settings page. */
+  ::view-transition-group(me){animation-duration:.62s;animation-timing-function:cubic-bezier(.3,1.3,.4,1);z-index:5}
+  ::view-transition-old(me),::view-transition-new(me){height:100%;width:100%;object-fit:cover;border-radius:50%;overflow:hidden}
+  ::view-transition-group(page){animation:none}
+
+  /* Settings: an iOS push and pop. The page underneath slides a third of the way and dims. */
+  html[data-vt="push"]::view-transition-old(page){animation:.5s cubic-bezier(.32,.72,0,1) both vt-under-out}
+  html[data-vt="push"]::view-transition-new(page){animation:.5s cubic-bezier(.32,.72,0,1) both vt-push-in;box-shadow:-10px 0 30px rgba(0,0,0,.22)}
+  html[data-vt="pop"]::view-transition-old(page){animation:.44s cubic-bezier(.32,.72,0,1) both vt-pop-out;z-index:2;box-shadow:-10px 0 30px rgba(0,0,0,.22)}
+  html[data-vt="pop"]::view-transition-new(page){animation:.44s cubic-bezier(.32,.72,0,1) both vt-under-in}
+
+  /* Sheets: the page behind sinks back like a stack of cards (phones), and sheets slide away when closed. */
+  #app{transition:transform .45s cubic-bezier(.32,.72,0,1),border-radius .45s;transform-origin:50% 0}
+  .sheetghost .sheet{animation:vt-sheet-away .3s cubic-bezier(.4,0,1,1) both}
+  .sheetghost .scrim{animation:vt-fade-out .3s ease both}
+  @media (max-width:767px){
+    body:has(#sheetRoot .sheet) #app{transform:translateY(10px) scale(.93);border-radius:26px;overflow:hidden}
+  }
+  @media (min-width:768px){
+    .sheetghost .sheet{animation:vt-dialog-away .22s ease-in both}
+    body:has(#sheetRoot .sheet) #app{transform:scale(.985)}
+  }
+}
+@keyframes vt-push-in{from{transform:translateX(100%)}}
+@keyframes vt-under-out{to{transform:translateX(-30%);opacity:.55}}
+@keyframes vt-pop-out{to{transform:translateX(100%)}}
+@keyframes vt-under-in{from{transform:translateX(-30%);opacity:.55}}
+@keyframes vt-sheet-away{to{transform:translateY(105%)}}
+@keyframes vt-dialog-away{to{transform:translate(-50%,-46%) scale(.96);opacity:0}}
+@keyframes vt-fade-out{to{opacity:0}}
+/* In the sidebar the bubble fills the bar's width already: lift it lengthwise only, so it stays clear of the edges. */
+@media (min-width:1024px){nav.tabs.dragging .tabpill{scale:1.03 1.14}}
+/* Shopping days: the range under the title opens the chooser. */
+header.top .sub:has(.rangebtn){display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+.rangebtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--glass-edge);background:var(--glass);border-radius:999px;padding:5px 10px 5px 9px;font-weight:600;color:var(--ink,inherit);font-size:.86rem;white-space:nowrap}
+.rangebtn svg{width:15px;height:15px;color:var(--accent);flex:none}
+.rangebtn .chev{width:13px;height:13px;color:var(--muted)}
+.rangeform{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;margin-top:6px}
+.rangeform .actions{grid-column:1/-1}
+
+/* ---------- Shopping: the add field docked to the tab bar ---------- */
+nav.tabs{display:flex;flex-direction:column}
+nav.tabs .in{width:100%}
+.dock{pointer-events:auto;width:100%;max-width:420px;margin:0 auto 8px;display:flex;flex-direction:column}
+.dock[hidden]{display:none}
+/* One glass capsule; the field inside is plain, so there is a single blur layer. */
+.dock .addbar{margin:0;padding:5px;gap:6px;border-radius:999px;background:var(--glass-strong);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--glass-edge);box-shadow:0 10px 30px var(--glass-shade)}
+.dock .addbar input{background:transparent;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:9px 6px 9px 14px;outline-offset:-2px}
+.dock .addbar .primary{width:40px;height:40px;font-size:1.35rem}
+/* Phones: suggestions sit just above the field, in one row that scrolls sideways. */
+.dock .sugs{margin:0 0 8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px}
+.dock .sugs::-webkit-scrollbar{display:none}
+.dock .sug{flex:none}
+@media (max-width:1023px){
+  #app[data-view="shop"]{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))}
+  body:has(#shopDock:not([hidden])) .toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+  /* Keyboard open: the dock rides on top of the keyboard and the tabs step aside (see app.js). */
+  nav.tabs.kb{transform:translateY(calc(-1 * var(--kb, 0px)));padding-bottom:8px}
+  nav.tabs.kb .in{display:none}
+  nav.tabs.kb .dock{margin-bottom:0}
+}
+
+/* Desktop: the "+" tile among the items (a placeholder ingredient), which opens into the add field. */
+.tile.addtile{background:transparent;color:var(--muted);border:1.5px dashed var(--line);box-shadow:none;cursor:pointer;transition:color .15s,border-color .15s,background .15s}
+.tile.addtile .ti{width:34%;max-width:34px}
+@media (hover:hover){button.tile.addtile:hover{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}}
+#ie-sug{margin:8px 0 0}

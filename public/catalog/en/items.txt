@@ -1,0 +1,575 @@
+# Shopping catalog: English
+# One item per line: id | category | name;synonym;synonym
+# The id links the same item across languages; the first name is the one shown.
+# After editing, run `npm run catalog` to refresh public/catalog/index.json (it bumps the version).
+onions|veg|Onions;onion
+red-onions|veg|Red onions;red onion
+spring-onions|veg|Spring onions;scallions;green onions
+leeks|veg|Leeks;leek
+shallots|veg|Shallots;shallot
+garlic|veg|Garlic
+ginger|veg|Ginger
+potatoes|veg|Potatoes;potato
+sweet-potatoes|veg|Sweet potatoes;sweet potato
+carrots|veg|Carrots;carrot
+tomatoes|veg|Tomatoes;tomato
+cherry-tomatoes|veg|Cherry tomatoes
+cucumbers|veg|Cucumbers;cucumber
+zucchini|veg|Zucchini;courgettes;courgette
+eggplant|veg|Eggplant;aubergine;aubergines
+bell-peppers|veg|Bell peppers;peppers;red pepper;green pepper;capsicum
+green-peppers|veg|Green peppers
+chili-peppers|veg|Chili peppers;chilli;chili;chillies
+lettuce|veg|Lettuce
+iceberg-lettuce|veg|Iceberg lettuce
+romaine-lettuce|veg|Romaine lettuce;cos lettuce
+mixed-salad|veg|Mixed salad;salad leaves
+rocket|veg|Rocket;arugula
+spinach|veg|Spinach
+baby-spinach|veg|Baby spinach
+kale|veg|Kale
+swiss-chard|veg|Swiss chard;chard
+cabbage|veg|Cabbage
+red-cabbage|veg|Red cabbage
+savoy-cabbage|veg|Savoy cabbage
+chinese-cabbage|veg|Chinese cabbage;napa cabbage
+bok-choy|veg|Bok choy;pak choi
+komatsuna|veg|Komatsuna;Japanese mustard spinach
+broccoli|veg|Broccoli
+broccolini|veg|Broccolini;tenderstem broccoli
+cauliflower|veg|Cauliflower
+brussels-sprouts|veg|Brussels sprouts
+asparagus|veg|Asparagus
+green-beans|veg|Green beans
+snow-peas|veg|Snow peas;mangetout
+sugar-snap-peas|veg|Sugar snap peas
+celery|veg|Celery
+fennel|veg|Fennel
+artichokes|veg|Artichokes;artichoke
+beetroot|veg|Beetroot;beets;beet
+radishes|veg|Radishes;radish
+daikon|veg|Daikon;daikon radish;mooli
+turnips|veg|Turnips;turnip
+pumpkin|veg|Pumpkin;squash
+butternut-squash|veg|Butternut squash
+corn|veg|Corn;sweetcorn;corn on the cob
+peas|veg|Peas;garden peas
+edamame|veg|Edamame
+bean-sprouts|veg|Bean sprouts
+avocado|veg|Avocado;avocados
+mushrooms|veg|Mushrooms;mushroom
+button-mushrooms|veg|Button mushrooms
+shiitake-mushrooms|veg|Shiitake mushrooms;shiitake
+enoki-mushrooms|veg|Enoki mushrooms;enoki
+shimeji-mushrooms|veg|Shimeji mushrooms;shimeji
+maitake-mushrooms|veg|Maitake mushrooms;maitake
+king-oyster-mushrooms|veg|King oyster mushrooms;eryngii
+porcini-mushrooms|veg|Porcini mushrooms;porcini
+dried-porcini|veg|Dried porcini
+lotus-root|veg|Lotus root
+burdock-root|veg|Burdock root;gobo
+taro|veg|Taro
+yam|veg|Yam;nagaimo
+okra|veg|Okra
+bamboo-shoots|veg|Bamboo shoots
+shiso-leaves|veg|Shiso leaves;perilla
+mizuna|veg|Mizuna
+watercress|veg|Watercress
+endive|veg|Endive;chicory
+radicchio|veg|Radicchio
+puntarelle|veg|Puntarelle
+cime-di-rapa|veg|Cime di rapa;turnip greens;rapini
+olives|veg|Olives;olive
+green-olives|veg|Green olives
+black-olives|veg|Black olives
+capers|veg|Capers
+sun-dried-tomatoes|veg|Sun-dried tomatoes
+pickles|veg|Pickles;gherkins
+jalapenos|veg|Jalapeños;jalapeno
+horseradish|veg|Horseradish
+wasabi|veg|Wasabi
+kimchi|veg|Kimchi
+umeboshi|veg|Umeboshi;pickled plums
+japanese-pickles|veg|Japanese pickles;tsukemono
+apples|fruit|Apples;apple
+pears|fruit|Pears;pear
+bananas|fruit|Bananas;banana
+oranges|fruit|Oranges;orange
+mandarins|fruit|Mandarins;clementines;tangerines
+lemons|fruit|Lemons;lemon
+limes|fruit|Limes;lime
+grapefruit|fruit|Grapefruit
+yuzu|fruit|Yuzu
+grapes|fruit|Grapes
+strawberries|fruit|Strawberries;strawberry
+blueberries|fruit|Blueberries
+raspberries|fruit|Raspberries
+blackberries|fruit|Blackberries
+mixed-berries|fruit|Mixed berries;berries
+cherries|fruit|Cherries
+peaches|fruit|Peaches;peach
+nectarines|fruit|Nectarines
+apricots|fruit|Apricots
+plums|fruit|Plums
+kiwis|fruit|Kiwis;kiwi
+mangoes|fruit|Mangoes;mango
+pineapple|fruit|Pineapple
+melon|fruit|Melon
+watermelon|fruit|Watermelon
+figs|fruit|Figs
+persimmons|fruit|Persimmons;persimmon
+pomegranate|fruit|Pomegranate
+papaya|fruit|Papaya
+passion-fruit|fruit|Passion fruit
+coconut|fruit|Coconut
+dates|fruit|Dates
+raisins|fruit|Raisins
+dried-apricots|fruit|Dried apricots
+dried-figs|fruit|Dried figs
+prunes|fruit|Prunes
+dried-cranberries|fruit|Dried cranberries
+basil|herbs|Basil
+parsley|herbs|Parsley
+coriander|herbs|Coriander;cilantro
+mint|herbs|Mint
+rosemary|herbs|Rosemary
+thyme|herbs|Thyme
+sage|herbs|Sage
+oregano|herbs|Oregano
+marjoram|herbs|Marjoram
+dill|herbs|Dill
+chives|herbs|Chives
+bay-leaves|herbs|Bay leaves;bay leaf
+tarragon|herbs|Tarragon
+lemongrass|herbs|Lemongrass
+mitsuba|herbs|Mitsuba
+milk|dairy|Milk
+whole-milk|dairy|Whole milk
+semi-skimmed-milk|dairy|Semi-skimmed milk;low-fat milk
+skimmed-milk|dairy|Skimmed milk
+lactose-free-milk|dairy|Lactose-free milk
+oat-milk|dairy|Oat milk
+soy-milk|dairy|Soy milk
+almond-milk|dairy|Almond milk
+coconut-milk|dairy|Coconut milk
+butter|dairy|Butter
+unsalted-butter|dairy|Unsalted butter
+cream|dairy|Cream;heavy cream;double cream;whipping cream
+cooking-cream|dairy|Cooking cream
+sour-cream|dairy|Sour cream
+creme-fraiche|dairy|Crème fraîche;creme fraiche
+yogurt|dairy|Yogurt;yoghurt
+greek-yogurt|dairy|Greek yogurt
+eggs|dairy|Eggs;egg
+parmesan|dairy|Parmesan;parmigiano;parmigiano reggiano
+grana-padano|dairy|Grana Padano
+pecorino|dairy|Pecorino;pecorino romano
+mozzarella|dairy|Mozzarella
+buffalo-mozzarella|dairy|Buffalo mozzarella
+burrata|dairy|Burrata
+ricotta|dairy|Ricotta
+mascarpone|dairy|Mascarpone
+gorgonzola|dairy|Gorgonzola
+provolone|dairy|Provolone
+scamorza|dairy|Scamorza
+fontina|dairy|Fontina
+taleggio|dairy|Taleggio
+stracchino|dairy|Stracchino;crescenza
+feta|dairy|Feta
+cheddar|dairy|Cheddar
+gouda|dairy|Gouda
+emmental|dairy|Emmental;swiss cheese
+gruyere|dairy|Gruyère;gruyere
+brie|dairy|Brie
+camembert|dairy|Camembert
+goat-cheese|dairy|Goat cheese;chèvre
+halloumi|dairy|Halloumi
+cream-cheese|dairy|Cream cheese
+cottage-cheese|dairy|Cottage cheese
+grated-cheese|dairy|Grated cheese
+shredded-cheese|dairy|Shredded cheese;pizza cheese
+sliced-cheese|dairy|Sliced cheese
+plant-based-yogurt|dairy|Plant-based yogurt
+chicken|meat|Chicken
+chicken-breast|meat|Chicken breast
+chicken-thighs|meat|Chicken thighs
+chicken-wings|meat|Chicken wings
+whole-chicken|meat|Whole chicken
+ground-chicken|meat|Ground chicken;chicken mince
+turkey|meat|Turkey
+turkey-breast|meat|Turkey breast
+beef|meat|Beef
+ground-beef|meat|Ground beef;beef mince;minced beef
+mixed-mince|meat|Mixed mince
+steak|meat|Steak;beef steak
+sirloin|meat|Sirloin
+beef-fillet|meat|Beef fillet;tenderloin
+stewing-beef|meat|Stewing beef;beef chuck
+thinly-sliced-beef|meat|Thinly sliced beef
+veal|meat|Veal
+pork|meat|Pork
+pork-chops|meat|Pork chops
+pork-loin|meat|Pork loin
+pork-belly|meat|Pork belly
+ground-pork|meat|Ground pork;pork mince
+thinly-sliced-pork|meat|Thinly sliced pork
+pork-ribs|meat|Pork ribs;spare ribs
+lamb|meat|Lamb
+lamb-chops|meat|Lamb chops
+duck|meat|Duck
+rabbit|meat|Rabbit
+sausages|meat|Sausages;sausage
+frankfurters|meat|Frankfurters;hot dogs
+bacon|meat|Bacon
+pancetta|meat|Pancetta
+guanciale|meat|Guanciale
+prosciutto|meat|Prosciutto;parma ham
+ham|meat|Ham;cooked ham
+salami|meat|Salami
+mortadella|meat|Mortadella
+bresaola|meat|Bresaola
+speck|meat|Speck
+chorizo|meat|Chorizo
+nduja|meat|Nduja
+meatballs|meat|Meatballs
+burgers|meat|Burgers;burger patties
+liver|meat|Liver
+salmon|fish|Salmon
+smoked-salmon|fish|Smoked salmon
+tuna|fish|Tuna
+sashimi-tuna|fish|Sashimi tuna
+cod|fish|Cod
+salt-cod|fish|Salt cod;baccalà
+sea-bass|fish|Sea bass
+sea-bream|fish|Sea bream
+mackerel|fish|Mackerel
+sardines|fish|Sardines
+anchovies|fish|Anchovies
+swordfish|fish|Swordfish
+trout|fish|Trout
+sole|fish|Sole
+yellowtail|fish|Yellowtail;hamachi
+horse-mackerel|fish|Horse mackerel
+pacific-saury|fish|Pacific saury
+eel|fish|Eel
+shrimp|fish|Shrimp;prawns;prawn
+king-prawns|fish|King prawns;tiger prawns
+squid|fish|Squid
+octopus|fish|Octopus
+cuttlefish|fish|Cuttlefish
+mussels|fish|Mussels
+clams|fish|Clams
+scallops|fish|Scallops
+oysters|fish|Oysters
+crab|fish|Crab
+lobster|fish|Lobster
+salmon-roe|fish|Salmon roe;ikura
+cod-roe|fish|Cod roe;mentaiko
+whitebait|fish|Whitebait
+fish-cakes|fish|Fish cakes;kamaboko
+bonito-flakes|fish|Bonito flakes;katsuobushi
+dried-sardines|fish|Dried sardines;niboshi
+bread|bakery|Bread
+sliced-bread|bakery|Sliced bread;sandwich bread
+wholemeal-bread|bakery|Wholemeal bread;whole wheat bread
+sourdough|bakery|Sourdough
+baguette|bakery|Baguette
+ciabatta|bakery|Ciabatta
+focaccia|bakery|Focaccia
+rolls|bakery|Rolls;bread rolls
+burger-buns|bakery|Burger buns
+pita-bread|bakery|Pita bread;pita
+tortillas|bakery|Tortillas;wraps
+piadina|bakery|Piadina
+breadsticks|bakery|Breadsticks;grissini
+crackers|bakery|Crackers
+breadcrumbs|bakery|Breadcrumbs
+panko|bakery|Panko
+croissants|bakery|Croissants
+pizza-dough|bakery|Pizza dough
+puff-pastry|bakery|Puff pastry
+shortcrust-pastry|bakery|Shortcrust pastry
+pasta|grains|Pasta
+spaghetti|grains|Spaghetti
+penne|grains|Penne
+fusilli|grains|Fusilli
+rigatoni|grains|Rigatoni
+linguine|grains|Linguine
+tagliatelle|grains|Tagliatelle
+pappardelle|grains|Pappardelle
+farfalle|grains|Farfalle
+orecchiette|grains|Orecchiette
+paccheri|grains|Paccheri
+bucatini|grains|Bucatini
+lasagne-sheets|grains|Lasagne sheets;lasagna
+gnocchi|grains|Gnocchi
+tortellini|grains|Tortellini
+ravioli|grains|Ravioli
+fresh-pasta|grains|Fresh pasta
+wholewheat-pasta|grains|Wholewheat pasta
+gluten-free-pasta|grains|Gluten-free pasta
+rice|grains|Rice
+japanese-rice|grains|Japanese rice;short-grain rice
+arborio-rice|grains|Arborio rice;risotto rice
+basmati-rice|grains|Basmati rice
+jasmine-rice|grains|Jasmine rice
+brown-rice|grains|Brown rice
+glutinous-rice|grains|Glutinous rice;sticky rice
+cooked-rice-packs|grains|Cooked rice packs
+udon|grains|Udon
+soba|grains|Soba
+ramen-noodles|grains|Ramen noodles
+somen|grains|Somen
+rice-noodles|grains|Rice noodles
+egg-noodles|grains|Egg noodles
+instant-noodles|grains|Instant noodles
+couscous|grains|Couscous
+bulgur|grains|Bulgur
+quinoa|grains|Quinoa
+barley|grains|Barley
+farro|grains|Farro;spelt
+polenta|grains|Polenta;cornmeal
+oats|grains|Oats;rolled oats;porridge oats
+granola|grains|Granola
+muesli|grains|Muesli
+cornflakes|grains|Cornflakes;cereal
+mochi|grains|Mochi;rice cakes
+chickpeas|legumes|Chickpeas
+lentils|legumes|Lentils
+red-lentils|legumes|Red lentils
+cannellini-beans|legumes|Cannellini beans;white beans
+borlotti-beans|legumes|Borlotti beans
+kidney-beans|legumes|Kidney beans
+black-beans|legumes|Black beans
+broad-beans|legumes|Broad beans;fava beans
+split-peas|legumes|Split peas
+soybeans|legumes|Soybeans
+adzuki-beans|legumes|Adzuki beans;red beans
+tofu|legumes|Tofu
+firm-tofu|legumes|Firm tofu
+silken-tofu|legumes|Silken tofu
+fried-tofu|legumes|Fried tofu;aburaage
+natto|legumes|Natto
+tempeh|legumes|Tempeh
+hummus|legumes|Hummus
+canned-tomatoes|canned|Canned tomatoes;tinned tomatoes
+chopped-tomatoes|canned|Chopped tomatoes
+passata|canned|Passata;tomato puree
+tomato-paste|canned|Tomato paste
+canned-tuna|canned|Canned tuna
+canned-chickpeas|canned|Canned chickpeas
+canned-beans|canned|Canned beans
+canned-corn|canned|Canned corn
+coconut-cream|canned|Coconut cream
+canned-sardines|canned|Canned sardines
+canned-mackerel|canned|Canned mackerel
+pesto|canned|Pesto
+pasta-sauce|canned|Pasta sauce
+stock|canned|Stock;broth
+chicken-stock|canned|Chicken stock
+vegetable-stock|canned|Vegetable stock
+beef-stock|canned|Beef stock
+stock-cubes|canned|Stock cubes;bouillon cubes
+dashi|canned|Dashi;dashi stock
+curry-roux|canned|Curry roux
+stew-roux|canned|Stew roux
+jam|canned|Jam
+honey|canned|Honey
+peanut-butter|canned|Peanut butter
+chocolate-spread|canned|Chocolate spread;nutella
+maple-syrup|canned|Maple syrup
+olive-oil|oils|Olive oil
+extra-virgin-olive-oil|oils|Extra virgin olive oil
+vegetable-oil|oils|Vegetable oil;sunflower oil;cooking oil
+sesame-oil|oils|Sesame oil
+coconut-oil|oils|Coconut oil
+rapeseed-oil|oils|Rapeseed oil;canola oil
+vinegar|oils|Vinegar
+white-wine-vinegar|oils|White wine vinegar
+red-wine-vinegar|oils|Red wine vinegar
+balsamic-vinegar|oils|Balsamic vinegar
+apple-cider-vinegar|oils|Apple cider vinegar
+rice-vinegar|oils|Rice vinegar
+soy-sauce|sauces|Soy sauce
+light-soy-sauce|sauces|Light soy sauce
+mirin|sauces|Mirin
+cooking-sake|sauces|Cooking sake
+miso|sauces|Miso
+white-miso|sauces|White miso
+ponzu|sauces|Ponzu
+tonkatsu-sauce|sauces|Tonkatsu sauce
+worcestershire-sauce|sauces|Worcestershire sauce
+oyster-sauce|sauces|Oyster sauce
+fish-sauce|sauces|Fish sauce
+hoisin-sauce|sauces|Hoisin sauce
+teriyaki-sauce|sauces|Teriyaki sauce
+mentsuyu|sauces|Mentsuyu;noodle soup base
+sriracha|sauces|Sriracha
+chili-oil|sauces|Chili oil;rayu
+gochujang|sauces|Gochujang
+doubanjiang|sauces|Doubanjiang;chili bean paste
+tahini|sauces|Tahini
+ketchup|sauces|Ketchup
+mayonnaise|sauces|Mayonnaise;mayo
+japanese-mayonnaise|sauces|Japanese mayonnaise
+mustard|sauces|Mustard
+dijon-mustard|sauces|Dijon mustard
+hot-sauce|sauces|Hot sauce;tabasco
+bbq-sauce|sauces|BBQ sauce
+salad-dressing|sauces|Salad dressing
+curry-paste|sauces|Curry paste
+salt|spices|Salt
+sea-salt|spices|Sea salt
+coarse-salt|spices|Coarse salt
+black-pepper|spices|Black pepper;pepper
+white-pepper|spices|White pepper
+salt-and-pepper|spices|Salt and pepper
+chili-flakes|spices|Chili flakes;red pepper flakes
+shichimi-togarashi|spices|Shichimi togarashi
+paprika|spices|Paprika
+smoked-paprika|spices|Smoked paprika
+cumin|spices|Cumin
+coriander-seeds|spices|Coriander seeds;ground coriander
+turmeric|spices|Turmeric
+curry-powder|spices|Curry powder
+garam-masala|spices|Garam masala
+cinnamon|spices|Cinnamon
+nutmeg|spices|Nutmeg
+cloves|spices|Cloves
+cardamom|spices|Cardamom
+star-anise|spices|Star anise
+fennel-seeds|spices|Fennel seeds
+saffron|spices|Saffron
+ginger-powder|spices|Ginger powder;ground ginger
+garlic-powder|spices|Garlic powder
+onion-powder|spices|Onion powder
+dried-oregano|spices|Dried oregano
+italian-herbs|spices|Italian herbs;mixed herbs
+vanilla|spices|Vanilla;vanilla extract
+sansho-pepper|spices|Sansho pepper
+msg|spices|MSG;umami seasoning
+flour|baking|Flour;plain flour;all-purpose flour
+bread-flour|baking|Bread flour;strong flour
+wholemeal-flour|baking|Wholemeal flour;whole wheat flour
+semolina|baking|Semolina
+potato-starch|baking|Potato starch
+cornstarch|baking|Cornstarch;cornflour
+rice-flour|baking|Rice flour
+tempura-flour|baking|Tempura flour
+okonomiyaki-flour|baking|Okonomiyaki flour
+sugar|baking|Sugar
+brown-sugar|baking|Brown sugar
+icing-sugar|baking|Icing sugar;powdered sugar
+baking-powder|baking|Baking powder
+baking-soda|baking|Baking soda;bicarbonate of soda
+yeast|baking|Yeast;dry yeast
+cocoa-powder|baking|Cocoa powder
+dark-chocolate|baking|Dark chocolate
+chocolate-chips|baking|Chocolate chips
+gelatin|baking|Gelatin
+agar|baking|Agar
+condensed-milk|baking|Condensed milk
+ladyfingers|baking|Ladyfingers;savoiardi
+chocolate|sweets|Chocolate
+milk-chocolate|sweets|Milk chocolate
+biscuits|sweets|Biscuits;cookies
+crisps|sweets|Crisps;chips
+popcorn|sweets|Popcorn
+ice-cream|sweets|Ice cream
+candy|sweets|Candy;sweets
+cake|sweets|Cake
+snack-bars|sweets|Snack bars;cereal bars
+rice-crackers|sweets|Rice crackers;senbei
+almonds|nuts|Almonds
+walnuts|nuts|Walnuts
+hazelnuts|nuts|Hazelnuts
+pistachios|nuts|Pistachios
+cashews|nuts|Cashews
+peanuts|nuts|Peanuts
+pine-nuts|nuts|Pine nuts
+pecans|nuts|Pecans
+mixed-nuts|nuts|Mixed nuts
+sesame-seeds|nuts|Sesame seeds
+black-sesame-seeds|nuts|Black sesame seeds
+sunflower-seeds|nuts|Sunflower seeds
+pumpkin-seeds|nuts|Pumpkin seeds
+chia-seeds|nuts|Chia seeds
+flaxseeds|nuts|Flaxseeds;linseed
+nori|nuts|Nori;seaweed sheets
+wakame|nuts|Wakame
+kombu|nuts|Kombu;kelp
+hijiki|nuts|Hijiki
+frozen-peas|frozen|Frozen peas
+frozen-spinach|frozen|Frozen spinach
+frozen-vegetables|frozen|Frozen vegetables
+frozen-berries|frozen|Frozen berries
+frozen-fish|frozen|Frozen fish
+frozen-shrimp|frozen|Frozen shrimp
+fish-fingers|frozen|Fish fingers
+frozen-pizza|frozen|Frozen pizza
+frozen-dumplings|frozen|Frozen dumplings;gyoza
+frozen-fries|frozen|Frozen fries;french fries
+frozen-udon|frozen|Frozen udon
+ice|frozen|Ice
+water|drinks|Water
+sparkling-water|drinks|Sparkling water
+coffee|drinks|Coffee
+coffee-beans|drinks|Coffee beans
+ground-coffee|drinks|Ground coffee
+coffee-pods|drinks|Coffee pods;capsules
+instant-coffee|drinks|Instant coffee
+tea|drinks|Tea
+green-tea|drinks|Green tea
+matcha|drinks|Matcha
+barley-tea|drinks|Barley tea
+herbal-tea|drinks|Herbal tea
+orange-juice|drinks|Orange juice
+apple-juice|drinks|Apple juice
+juice|drinks|Juice
+soft-drinks|drinks|Soft drinks;soda;cola
+beer|drinks|Beer
+red-wine|drinks|Red wine
+white-wine|drinks|White wine
+prosecco|drinks|Prosecco;sparkling wine
+sake|drinks|Sake
+shochu|drinks|Shochu
+whisky|drinks|Whisky
+gin|drinks|Gin
+vodka|drinks|Vodka
+rum|drinks|Rum
+marsala|drinks|Marsala
+toilet-paper|household|Toilet paper
+paper-towels|household|Paper towels;kitchen roll
+tissues|household|Tissues
+dish-soap|household|Dish soap;washing-up liquid
+dishwasher-tablets|household|Dishwasher tablets
+laundry-detergent|household|Laundry detergent
+fabric-softener|household|Fabric softener
+bleach|household|Bleach
+all-purpose-cleaner|household|All-purpose cleaner
+sponges|household|Sponges
+trash-bags|household|Trash bags;bin bags
+aluminium-foil|household|Aluminium foil;tin foil
+cling-film|household|Cling film;plastic wrap
+baking-paper|household|Baking paper;parchment paper
+freezer-bags|household|Freezer bags;zip bags
+light-bulbs|household|Light bulbs
+batteries|household|Batteries
+candles|household|Candles
+toothpaste|care|Toothpaste
+toothbrush|care|Toothbrush
+shampoo|care|Shampoo
+conditioner|care|Conditioner
+shower-gel|care|Shower gel;body wash
+soap|care|Soap;hand soap
+deodorant|care|Deodorant
+razors|care|Razors
+cotton-pads|care|Cotton pads
+sunscreen|care|Sunscreen
+hand-cream|care|Hand cream
+plasters|care|Plasters;band-aids
+painkillers|care|Painkillers
+diapers|care|Diapers;nappies
+baby-wipes|care|Baby wipes;wet wipes
+sanitary-pads|care|Sanitary pads
+pet-food|care|Pet food;dog food;cat food

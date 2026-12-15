@@ -87,6 +87,7 @@ All settings are environment variables (see `.env.example`).
 | `TRUST_PROXY` | `false` | Trust `X-Forwarded-*` headers from your reverse proxy |
 | `COOKIE_SECURE` | `auto` | Secure cookies on HTTPS requests |
 | `SESSION_DAYS` | `60` | How long a sign-in lasts |
+| `GRAVATAR` | `on` | Account pictures from gravatar.com for people who haven't added a photo. The server fetches them (by a SHA-256 hash of the email) and stores them, so browsers never contact Gravatar. Each person can turn it off in Settings; `off` turns it off for everyone |
 | `APP_PORT` | `3000` | Host port in Compose |
 | `APP_BIND` | `0.0.0.0` | Host address the port is published on. Use `127.0.0.1` behind a reverse proxy or when you only reach it through an SSH tunnel |
 
@@ -102,6 +103,18 @@ Database migrations run automatically when the app starts.
 
 ## Development
 
+### With Docker (no rebuilds)
+
+`docker-compose.dev.yml` runs the app from your working copy: edits to `public/` show on the next browser reload, and edits to `src/` restart the server. To use it with a plain `docker compose up -d`, add this to `.env` on your machine (not on a server):
+
+```bash
+COMPOSE_FILE=docker-compose.yml:docker-compose.dev.yml
+```
+
+Rebuild (`docker compose up -d --build`) only after changing `package.json`.
+
+### Without Docker
+
 Requires Node 22+ and a Postgres 14+ database.
 
 ```bash
@@ -113,6 +126,24 @@ npm run dev        # restarts on file changes, http://localhost:3000
 ```
 
 Migrations in `src/migrations` run automatically at start-up (`npm run migrate` runs them on their own).
+
+### Language packs
+
+All of the app's text comes from language packs in `public/catalog/<lang>/`:
+
+- `strings.json`: the interface text. `_meta` gives the language's name, its locale (for dates and plurals) and the English name used in instructions to Claude. `{0}` is an argument, `{0|lower}` lowercases it, and a plural is an object such as `{"one": "{0} serving", "other": "{0} servings"}`.
+- `items.txt`: the shopping catalog, one item per line (`id | category | name;synonym`). The id links the same item across languages.
+- `examples.json`: the example recipes given to new accounts.
+
+Devices download the packs they use and keep them, so the app works offline. English is always kept as the fallback for missing strings. At start-up the app checks `public/catalog/index.json` and updates any installed pack with a newer version. The server reads the same index, so a new language works as soon as its folder is published.
+
+After editing a pack, or adding a language folder (copy `en/` and translate it), run:
+
+```bash
+npm run catalog
+```
+
+It rebuilds `public/catalog/index.json` and bumps the version of every changed pack. The tests fail if you forget, or if a pack is missing strings or has different placeholders from English.
 
 ### Tests
 

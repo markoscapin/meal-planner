@@ -40,10 +40,10 @@ function safeLookup(hostname, options, callback) {
 function once(url, { maxBytes, accept }) {
   return new Promise((resolve, reject) => {
     const u = new URL(url);
-    if (!["http:", "https:"].includes(u.protocol)) return reject(new HttpError(400, "bad_url", "Only http and https links work."));
-    if (u.port && !["80", "443", "8080"].includes(u.port) && !config.allowPrivateFetch) return reject(new HttpError(400, "bad_url", "That link uses an unusual port."));
+    if (!["http:", "https:"].includes(u.protocol)) return reject(new HttpError(400, "bad_url", "err_http_only"));
+    if (u.port && !["80", "443", "8080"].includes(u.port) && !config.allowPrivateFetch) return reject(new HttpError(400, "bad_url", "err_odd_port"));
     const host = u.hostname.replace(/^\[|\]$/g, "");
-    if (net.isIP(host) && isPrivateIp(host) && !config.allowPrivateFetch) return reject(new HttpError(400, "bad_url", "That address can't be fetched."));
+    if (net.isIP(host) && isPrivateIp(host) && !config.allowPrivateFetch) return reject(new HttpError(400, "bad_url", "err_address_blocked"));
     const lib = u.protocol === "https:" ? https : http;
     const req = lib.request(u, {
       method: "GET",
@@ -57,7 +57,7 @@ function once(url, { maxBytes, accept }) {
       }
       if (res.statusCode < 200 || res.statusCode >= 300) {
         res.resume();
-        return reject(new HttpError(502, "fetch_failed", `The site answered with an error (${res.statusCode}).`));
+        return reject(new HttpError(502, "fetch_failed", "err_site_error", res.statusCode));
       }
       const enc = String(res.headers["content-encoding"] || "").toLowerCase();
       const stream = enc === "gzip" ? res.pipe(zlib.createGunzip()) : enc === "br" ? res.pipe(zlib.createBrotliDecompress()) : enc === "deflate" ? res.pipe(zlib.createInflate()) : res;
@@ -65,18 +65,18 @@ function once(url, { maxBytes, accept }) {
       let size = 0;
       stream.on("data", (c) => {
         size += c.length;
-        if (size > maxBytes) { req.destroy(); reject(new HttpError(413, "too_large", "That page is too large to import.")); return; }
+        if (size > maxBytes) { req.destroy(); reject(new HttpError(413, "too_large", "err_page_too_large")); return; }
         chunks.push(c);
       });
       stream.on("end", () => resolve({ body: Buffer.concat(chunks), type: String(res.headers["content-type"] || ""), url: u.href }));
-      stream.on("error", () => reject(new HttpError(502, "fetch_failed", "Couldn't read that page.")));
+      stream.on("error", () => reject(new HttpError(502, "fetch_failed", "err_page_unreadable")));
     });
     req.on("timeout", () => req.destroy(new Error("timeout")));
     req.on("error", (e) => {
       if (e instanceof HttpError) return reject(e);
-      if (e.code === "EBLOCKED") return reject(new HttpError(400, "bad_url", "That address can't be fetched."));
-      if (e.code === "ENOTFOUND") return reject(new HttpError(400, "fetch_failed", "That website couldn't be found. Check the link."));
-      reject(new HttpError(502, "fetch_failed", "Couldn't open that link. The site may be down or blocking apps."));
+      if (e.code === "EBLOCKED") return reject(new HttpError(400, "bad_url", "err_address_blocked"));
+      if (e.code === "ENOTFOUND") return reject(new HttpError(400, "fetch_failed", "err_site_not_found"));
+      reject(new HttpError(502, "fetch_failed", "err_fetch_failed"));
     });
     req.end();
   });
@@ -89,7 +89,7 @@ export async function fetchUrl(url, { maxBytes = 4_000_000, accept = "text/html,
     if (!r.redirect) return r;
     current = r.redirect;
   }
-  throw new HttpError(502, "fetch_failed", "That link redirects too many times.");
+  throw new HttpError(502, "fetch_failed", "err_redirects");
 }
 
 export function decodeHtml(buf, contentType) {

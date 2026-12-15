@@ -18,8 +18,8 @@ export function sniffImage(buf) {
 
 export async function storePhoto(userId, buf) {
   const mime = sniffImage(buf);
-  if (!mime) throw new HttpError(415, "unsupported_image", "Use a JPEG, PNG, WebP or GIF image.");
-  if (buf.length > MAX_PHOTO_BYTES) throw new HttpError(413, "too_large", "That photo is too large.");
+  if (!mime) throw new HttpError(415, "unsupported_image", "err_unsupported_image");
+  if (buf.length > MAX_PHOTO_BYTES) throw new HttpError(413, "too_large", "err_photo_too_large");
   const [row] = await sql`insert into photos (user_id, mime, data) values (${userId}, ${mime}, ${buf}) returning id`;
   return row.id;
 }
@@ -28,16 +28,16 @@ export function registerPhotoRoutes(r) {
   r.post("/api/photos", async (ctx) => {
     const u = requireUser(ctx);
     const type = String(ctx.req.headers["content-type"] || "").split(";")[0];
-    if (!PHOTO_TYPES.includes(type)) throw new HttpError(415, "unsupported_image", "Use a JPEG, PNG, WebP or GIF image.");
+    if (!PHOTO_TYPES.includes(type)) throw new HttpError(415, "unsupported_image", "err_unsupported_image");
     const buf = await readBody(ctx.req, MAX_PHOTO_BYTES);
     return { id: await storePhoto(u.id, buf) };
   });
 
   r.get("/api/photos/:id", async (ctx) => {
     const u = requireUser(ctx);
-    if (!UUID.test(ctx.params.id)) throw new HttpError(404, "not_found", "Photo not found.");
+    if (!UUID.test(ctx.params.id)) throw new HttpError(404, "not_found", "err_photo_gone");
     const [p] = await sql`select mime, data from photos where id = ${ctx.params.id} and user_id = ${u.id}`;
-    if (!p) throw new HttpError(404, "not_found", "Photo not found.");
+    if (!p) throw new HttpError(404, "not_found", "err_photo_gone");
     send(ctx.res, 200, p.data, {
       "content-type": p.mime,
       "cache-control": "private, max-age=31536000, immutable",

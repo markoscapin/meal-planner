@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { sql } from "../db.js";
 import { HttpError, readJson, str, int, strList, isDay } from "../lib/http.js";
 import { requireUser } from "../auth.js";
-import { EXAMPLES, EXAMPLE_PLAN } from "../seed.js";
+import { examplesFor } from "../packs.js";
 
 export const KINDS = ["pasta", "rice", "soup", "salad", "fish", "meat", "egg", "dessert", "bread", "breakfast", "other"];
 const MEALS = ["breakfast", "lunch", "dinner"];
@@ -23,7 +23,7 @@ export function safeUrl(u) {
 // Normalises a recipe from the client or from Claude into database columns.
 export function cleanRecipeInput(b) {
   return {
-    name: str(b.name, { max: 200, required: true, field: "Name" }),
+    name: str(b.name, { max: 200, required: true, field: "field_name" }),
     kind: KINDS.includes(b.kind) ? b.kind : null,
     time_min: int(b.time, { min: 1, max: 10000 }),
     servings: int(b.servings, { min: 1, max: 500 }),
@@ -34,19 +34,21 @@ export function cleanRecipeInput(b) {
 }
 
 export async function seedExamples(tx, userId, lang) {
-  for (const e of EXAMPLES[lang] || EXAMPLES.en) {
+  const ex = examplesFor(lang);
+  for (const e of ex.recipes) {
     await tx`insert into recipes (id, user_id, name, time_min, servings, ingredients, steps, example)
              values (${e.id}, ${userId}, ${e.name}, ${e.time}, ${e.servings}, ${tx.json(e.ingredients)}, ${tx.json(e.steps)}, true)`;
   }
   const today = new Date().toISOString().slice(0, 10);
-  for (const [meal, id] of Object.entries(EXAMPLE_PLAN)) {
+  for (const [meal, id] of Object.entries(ex.plan || {})) {
     await tx`insert into plan_entries (user_id, day, meal, recipe_id) values (${userId}, ${today}, ${meal}, ${id})`;
   }
 }
 
 // When the language changes, untouched example recipes follow it.
 export async function relocalizeExamples(userId, lang) {
-  for (const e of EXAMPLES[lang] || []) {
+  const ex = examplesFor(lang, { fallback: false });
+  for (const e of ex.recipes) {
     await sql`update recipes set name = ${e.name}, ingredients = ${sql.json(e.ingredients)}, steps = ${sql.json(e.steps)}
               where user_id = ${userId} and id = ${e.id} and example = true`;
   }
@@ -54,22 +56,26 @@ export async function relocalizeExamples(userId, lang) {
 
 async function ownPhoto(userId, photoId) {
   if (!photoId) return null;
-  if (!UUID.test(String(photoId))) throw new HttpError(400, "invalid_photo", "Unknown photo.");
+  if (!UUID.test(String(photoId))) throw new HttpError(400, "invalid_photo", "err_unknown_photo");
   const rows = await sql`select id from photos where id = ${photoId} and user_id = ${userId}`;
-  if (!rows.length) throw new HttpError(400, "invalid_photo", "Unknown photo.");
+  if (!rows.length) throw new HttpError(400, "invalid_photo", "err_unknown_photo");
   return photoId;
 }
 
-// Deletes a photo once no recipe points at it.
+// Deletes a photo once no recipe, shopping item or account picture points at it.
 export async function releasePhoto(userId, photoId) {
   if (!photoId) return;
   await sql`delete from photos p where p.id = ${photoId} and p.user_id = ${userId}
-            and not exists (select 1 from recipes r where r.photo_id = p.id)`;
+            and not exists (select 1 from recipes r where r.photo_id = p.id)
+            and not exists (select 1 from shopping_photos sp where sp.photo_id = p.id)
+            and not exists (select 1 from users u where u.avatar_photo_id = p.id or u.gravatar_photo_id = p.id)`;
 }
 
 export async function purgeOrphanPhotos() {
   await sql`delete from photos p where p.created_at < now() - interval '1 day'
-            and not exists (select 1 from recipes r where r.photo_id = p.id)`;
+            and not exists (select 1 from recipes r where r.photo_id = p.id)
+            and not exists (select 1 from shopping_photos sp where sp.photo_id = p.id)
+            and not exists (select 1 from users u where u.avatar_photo_id = p.id or u.gravatar_photo_id = p.id)`;
 }
 
 export async function createRecipe(userId, data, photoId) {
@@ -86,12 +92,17 @@ export function registerRecipeRoutes(r) {
   // Everything the app needs on start-up, in one request.
   r.get("/api/state", async (ctx) => {
     const u = requireUser(ctx);
-    const [recipes, plan, checks, smart] = await Promise.all([
+    const [recipes, plan, checks, smart, extras, overrides, itemPhotos] = await Promise.all([
       sql`select * from recipes where user_id = ${u.id} order by created_at`,
       sql`select to_char(day, 'YYYY-MM-DD') as day, meal, recipe_id from plan_entries where user_id = ${u.id} and day > now() - interval '120 days'`,
       sql`select item_key from shopping_checks where user_id = ${u.id}`,
       sql`select to_char(week, 'YYYY-MM-DD') as week, sig, groups from smart_lists where user_id = ${u.id} and week > now() - interval '70 days'`,
+      sql`select id, to_char(week, 'YYYY-MM-DD') as week, text from shopping_extras where user_id = ${u.id} and week > now() - interval '70 days' order by created_at`,
+      sql`select item_key, text, hidden from shopping_overrides where user_id = ${u.id}`,
+      sql`select name_key, photo_id from shopping_photos where user_id = ${u.id}`,
     ]);
+    const extrasOut = {};
+    for (const x of extras) (extrasOut[x.week] = extrasOut[x.week] || []).push({ id: x.id, text: x.text });
     const planOut = {};
     for (const p of plan) (planOut[p.day] = planOut[p.day] || {})[p.meal] = p.recipe_id;
     const smartOut = {};
@@ -101,6 +112,9 @@ export function registerRecipeRoutes(r) {
       plan: planOut,
       checked: Object.fromEntries(checks.map((c) => [c.item_key, true])),
       smart: smartOut,
+      extras: extrasOut,
+      overrides: Object.fromEntries(overrides.map((o) => [o.item_key, { text: o.text, hidden: o.hidden }])),
+      itemPhotos: Object.fromEntries(itemPhotos.map((p) => [p.name_key, p.photo_id])),
       skipped: u.skipped || [],
     };
   });
@@ -124,7 +138,7 @@ export function registerRecipeRoutes(r) {
     const data = cleanRecipeInput(body);
     const photo = await ownPhoto(u.id, body.photo);
     const [old] = await sql`select photo_id from recipes where user_id = ${u.id} and id = ${ctx.params.id}`;
-    if (!old) throw new HttpError(404, "not_found", "That recipe no longer exists.");
+    if (!old) throw new HttpError(404, "not_found", "err_recipe_gone");
     const [row] = await sql`
       update recipes set name = ${data.name}, kind = ${data.kind}, time_min = ${data.time_min}, servings = ${data.servings},
         ingredients = ${sql.json(data.ingredients)}, steps = ${sql.json(data.steps)}, source = ${data.source},
@@ -151,11 +165,11 @@ export function registerRecipeRoutes(r) {
   r.put("/api/plan/:day/:meal", async (ctx) => {
     const u = requireUser(ctx);
     const { day, meal } = ctx.params;
-    if (!isDay(day) || !MEALS.includes(meal)) throw new HttpError(400, "invalid", "Unknown day or meal.");
+    if (!isDay(day) || !MEALS.includes(meal)) throw new HttpError(400, "invalid", "err_unknown_slot");
     const body = await readJson(ctx.req);
-    const rid = str(body.recipeId, { max: 100, required: true, field: "Recipe" });
+    const rid = str(body.recipeId, { max: 100, required: true, field: "field_recipe" });
     const ok = await sql`select 1 from recipes where user_id = ${u.id} and id = ${rid}`;
-    if (!ok.length) throw new HttpError(404, "not_found", "That recipe no longer exists.");
+    if (!ok.length) throw new HttpError(404, "not_found", "err_recipe_gone");
     await sql`insert into plan_entries (user_id, day, meal, recipe_id) values (${u.id}, ${day}, ${meal}, ${rid})
               on conflict (user_id, day, meal) do update set recipe_id = excluded.recipe_id`;
     return { ok: true };
@@ -164,7 +178,7 @@ export function registerRecipeRoutes(r) {
   r.delete("/api/plan/:day/:meal", async (ctx) => {
     const u = requireUser(ctx);
     const { day, meal } = ctx.params;
-    if (!isDay(day) || !MEALS.includes(meal)) throw new HttpError(400, "invalid", "Unknown day or meal.");
+    if (!isDay(day) || !MEALS.includes(meal)) throw new HttpError(400, "invalid", "err_unknown_slot");
     await sql`delete from plan_entries where user_id = ${u.id} and day = ${day} and meal = ${meal}`;
     return { ok: true };
   });
@@ -190,17 +204,73 @@ export function registerRecipeRoutes(r) {
   r.put("/api/checks", async (ctx) => {
     const u = requireUser(ctx);
     const body = await readJson(ctx.req);
-    const key = str(body.key, { max: 400, required: true, field: "Item" });
+    const key = str(body.key, { max: 400, required: true, field: "field_item" });
     if (body.on) await sql`insert into shopping_checks (user_id, item_key) values (${u.id}, ${key}) on conflict do nothing`;
     else await sql`delete from shopping_checks where user_id = ${u.id} and item_key = ${key}`;
+    return { ok: true };
+  });
+
+  // Items added by hand to a week's shopping list.
+  r.post("/api/shop/extras", async (ctx) => {
+    const u = requireUser(ctx);
+    const body = await readJson(ctx.req);
+    if (!isDay(body.week)) throw new HttpError(400, "invalid", "err_unknown_week");
+    const text = str(body.text, { max: 200, required: true, field: "field_item" });
+    const [{ count }] = await sql`select count(*)::int as count from shopping_extras where user_id = ${u.id} and week = ${body.week}`;
+    if (count >= 300) throw new HttpError(400, "too_many", "err_list_full");
+    const [row] = await sql`insert into shopping_extras (user_id, week, text) values (${u.id}, ${body.week}, ${text}) returning id`;
+    return { id: row.id };
+  });
+  r.patch("/api/shop/extras/:id", async (ctx) => {
+    const u = requireUser(ctx);
+    const body = await readJson(ctx.req);
+    const text = str(body.text, { max: 200, required: true, field: "field_item" });
+    const rows = await sql`update shopping_extras set text = ${text} where user_id = ${u.id} and id::text = ${ctx.params.id} returning id`;
+    if (!rows.length) throw new HttpError(404, "not_found", "err_item_gone");
+    return { ok: true };
+  });
+  r.delete("/api/shop/extras/:id", async (ctx) => {
+    const u = requireUser(ctx);
+    await sql`delete from shopping_extras where user_id = ${u.id} and id::text = ${ctx.params.id}`;
+    await sql`delete from shopping_checks where user_id = ${u.id} and item_key like ${"%|x|" + ctx.params.id}`;
+    return { ok: true };
+  });
+
+  // Edit or remove an item that comes from a planned recipe. text null + hidden false = back to original.
+  r.put("/api/shop/overrides", async (ctx) => {
+    const u = requireUser(ctx);
+    const body = await readJson(ctx.req);
+    const key = str(body.key, { max: 400, required: true, field: "field_item" });
+    const text = str(body.text, { max: 200 }) || null;
+    const hidden = body.hidden === true;
+    if (!text && !hidden) await sql`delete from shopping_overrides where user_id = ${u.id} and item_key = ${key}`;
+    else await sql`insert into shopping_overrides (user_id, item_key, text, hidden) values (${u.id}, ${key}, ${text}, ${hidden})
+      on conflict (user_id, item_key) do update set text = excluded.text, hidden = excluded.hidden`;
+    return { ok: true };
+  });
+
+  // Photo for an item name, e.g. your usual brand of milk. photo null removes it.
+  r.put("/api/shop/photos", async (ctx) => {
+    const u = requireUser(ctx);
+    const body = await readJson(ctx.req);
+    const name = (str(body.name, { max: 160, required: true, field: "field_item" }) || "").trim().toLowerCase();
+    if (body.photo == null) {
+      await sql`delete from shopping_photos where user_id = ${u.id} and name_key = ${name}`;
+      return { ok: true };
+    }
+    const photo = String(body.photo);
+    const [own] = await sql`select 1 from photos where user_id = ${u.id} and id::text = ${photo}`;
+    if (!own) throw new HttpError(400, "invalid", "err_unknown_photo");
+    await sql`insert into shopping_photos (user_id, name_key, photo_id) values (${u.id}, ${name}, ${photo})
+      on conflict (user_id, name_key) do update set photo_id = excluded.photo_id`;
     return { ok: true };
   });
 
   r.post("/api/checks/clear", async (ctx) => {
     const u = requireUser(ctx);
     const body = await readJson(ctx.req);
-    const prefix = str(body.prefix, { max: 20, required: true, field: "Week" });
-    if (!/^\d{4}-\d{2}-\d{2}\|$/.test(prefix)) throw new HttpError(400, "invalid", "Unknown week.");
+    const prefix = str(body.prefix, { max: 20, required: true, field: "field_week" });
+    if (!/^\d{4}-\d{2}-\d{2}\|$/.test(prefix)) throw new HttpError(400, "invalid", "err_unknown_week");
     await sql`delete from shopping_checks where user_id = ${u.id} and starts_with(item_key, ${prefix})`;
     return { ok: true };
   });
@@ -208,7 +278,7 @@ export function registerRecipeRoutes(r) {
   r.post("/api/skipped", async (ctx) => {
     const u = requireUser(ctx);
     const body = await readJson(ctx.req);
-    const name = str(body.name, { max: 200, required: true, field: "Name" });
+    const name = str(body.name, { max: 200, required: true, field: "field_name" });
     const list = [...(u.skipped || []), name].slice(-150);
     await sql`update users set skipped = ${sql.json(list)} where id = ${u.id}`;
     return { ok: true };

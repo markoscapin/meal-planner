@@ -1,0 +1,85 @@
+{
+ "plan": {
+  "breakfast": "ex2",
+  "dinner": "ex1"
+ },
+ "recipes": [
+  {
+   "id": "ex1",
+   "name": "Pasta aglio e limone",
+   "time": 20,
+   "servings": 2,
+   "ingredients": [
+    "200 g di spaghetti",
+    "3 spicchi d'aglio",
+    "1 limone",
+    "40 g di parmigiano",
+    "2 cucchiai di olio d'oliva",
+    "Pepe nero"
+   ],
+   "steps": [
+    "Cuoci la pasta in acqua salata.",
+    "Soffriggi dolcemente l'aglio a fettine nell'olio.",
+    "Salta la pasta con l'aglio, la scorza e il succo di limone e il parmigiano.",
+    "Allunga con un po' di acqua di cottura e aggiungi il pepe."
+   ]
+  },
+  {
+   "id": "ex2",
+   "name": "Overnight oats",
+   "time": 5,
+   "servings": 1,
+   "ingredients": [
+    "50 g di fiocchi d'avena",
+    "120 ml di latte",
+    "2 cucchiai di yogurt",
+    "1 cucchiaino di miele",
+    "Una manciata di frutti di bosco"
+   ],
+   "steps": [
+    "Mescola avena, latte, yogurt e miele in un barattolo.",
+    "Lascia in frigo per tutta la notte.",
+    "Al mattino aggiungi i frutti di bosco."
+   ]
+  },
+  {
+   "id": "ex3",
+   "name": "Bowl di riso e pollo",
+   "time": 30,
+   "servings": 2,
+   "ingredients": [
+    "2 sovracosce di pollo",
+    "150 g di riso",
+    "1 cetriolo",
+    "2 cucchiai di salsa di soia",
+    "1 cucchiaino di olio di sesamo",
+    "2 cipollotti"
+   ],
+   "steps": [
+    "Cuoci il riso.",
+    "Rosola il pollo in padella finché è dorato, poi taglialo a fette.",
+    "Condiscilo con salsa di soia e olio di sesamo.",
+    "Servi sul riso con cetriolo e cipollotto."
+   ]
+  },
+  {
+   "id": "ex4",
+   "name": "Zuppa di lenticchie e pomodoro",
+   "time": 35,
+   "servings": 4,
+   "ingredients": [
+    "200 g di lenticchie rosse",
+    "1 barattolo di pomodori a pezzi",
+    "1 cipolla",
+    "2 carote",
+    "1 l di brodo vegetale",
+    "1 cucchiaino di cumino"
+   ],
+   "steps": [
+    "Fai appassire cipolla e carote tritate.",
+    "Aggiungi cumino, lenticchie, pomodori e brodo.",
+    "Cuoci per 25 minuti e frulla se preferisci."
+   ]
+  }
+ ]
+}

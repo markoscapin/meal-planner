@@ -1,9 +1,15 @@
+import { packText } from "../packs.js";
 // Small HTTP toolkit on top of node:http: routing, JSON bodies, cookies and errors.
+// An error for the client. `key` names a string in the language packs (public/catalog/<lang>/strings.json) and
+// `params` fill its {0}, {1}…; a param starting with "@" is itself a string key ("@field_name"). The app shows the
+// text in the user's language; `message` is the English text, for logs and API clients.
 export class HttpError extends Error {
-  constructor(status, code, message) {
-    super(message || code);
+  constructor(status, code, key, ...params) {
+    super(key ? packText("en", key, params) : code);
     this.status = status;
     this.code = code;
+    this.key = key || null;
+    this.params = params.map(String);
   }
 }
 
@@ -23,7 +29,7 @@ export async function readBody(req, limitBytes) {
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > limitBytes) throw new HttpError(413, "too_large", "Request body is too large.");
+    if (size > limitBytes) throw new HttpError(413, "too_large", "err_body_too_large");
     chunks.push(chunk);
   }
   return Buffer.concat(chunks);
@@ -31,7 +37,7 @@ export async function readBody(req, limitBytes) {
 
 export async function readJson(req, limitBytes = 1_000_000) {
   const type = req.headers["content-type"] || "";
-  if (!type.startsWith("application/json")) throw new HttpError(415, "json_required", "Send JSON.");
+  if (!type.startsWith("application/json")) throw new HttpError(415, "json_required", "err_json_required");
   const buf = await readBody(req, limitBytes);
   if (!buf.length) return {};
   try {
@@ -39,7 +45,7 @@ export async function readJson(req, limitBytes = 1_000_000) {
     if (!v || typeof v !== "object" || Array.isArray(v)) throw new Error();
     return v;
   } catch {
-    throw new HttpError(400, "bad_json", "The request body isn't valid JSON.");
+    throw new HttpError(400, "bad_json", "err_bad_json");
   }
 }
 
@@ -89,15 +95,15 @@ export class Router {
 }
 
 // Validation helpers.
-export function str(v, { max = 500, required = false, field = "value" } = {}) {
+export function str(v, { max = 500, required = false, field = "field_value" } = {}) {
   if (v === undefined || v === null || v === "") {
-    if (required) throw new HttpError(400, "invalid", `${field} is required.`);
+    if (required) throw new HttpError(400, "invalid", "err_required", "@" + field);
     return null;
   }
-  if (typeof v !== "string") throw new HttpError(400, "invalid", `${field} must be text.`);
+  if (typeof v !== "string") throw new HttpError(400, "invalid", "err_not_text", "@" + field);
   const s = v.trim();
-  if (required && !s) throw new HttpError(400, "invalid", `${field} is required.`);
-  if (s.length > max) throw new HttpError(400, "invalid", `${field} is too long.`);
+  if (required && !s) throw new HttpError(400, "invalid", "err_required", "@" + field);
+  if (s.length > max) throw new HttpError(400, "invalid", "err_too_long", "@" + field);
   return s;
 }
 export function int(v, { min = 1, max = 100000 } = {}) {

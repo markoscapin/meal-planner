@@ -35,6 +35,7 @@ before(async () => {
   });
   const fakePort = await listen(fake), sitePort = await listen(site);
   Object.assign(process.env, {
+    GRAVATAR: "off", // no requests to gravatar.com from the tests
     DATABASE_URL: DB, APP_SECRET: "api-test-secret-api-test-secret-0123456789", ALLOW_SIGNUP: "true",
     ANTHROPIC_BASE_URL: `http://127.0.0.1:${fakePort}`, ALLOW_PRIVATE_FETCH: "true", ANTHROPIC_API_KEY: "",
   });
@@ -240,4 +241,81 @@ test("link import: structured recipe + main photo, Claude fallback", { skip }, a
   assert.equal(r.body.draft.name, "Pasta al pomodoro");
   r = await a("POST", "/api/import/url", { url: "file:///etc/passwd" });
   assert.equal(r.status, 400);
+});
+
+test("shopping list: add, edit and remove items; edit and hide recipe items", { skip }, async () => {
+  const a = client();
+  await a("POST", "/api/auth/register", { email: "shopper@example.com", password: "password1" });
+  const week = new Date().toISOString().slice(0, 10);
+  let r = await a("POST", "/api/shop/extras", { week, text: "2 l milk" });
+  assert.equal(r.status, 200);
+  const id = r.body.id;
+  r = await a("POST", "/api/shop/extras", { week: "nope", text: "x" });
+  assert.equal(r.status, 400);
+  r = await a("PATCH", `/api/shop/extras/${id}`, { text: "1 l oat milk" });
+  assert.equal(r.status, 200);
+  await a("PUT", "/api/shop/overrides", { key: `${week}|miso`, text: "200 g white miso" });
+  await a("PUT", "/api/shop/overrides", { key: `${week}|tofu`, hidden: true });
+  r = await a("GET", "/api/state");
+  assert.deepEqual(r.body.extras[week], [{ id, text: "1 l oat milk" }]);
+  assert.deepEqual(r.body.overrides[`${week}|miso`], { text: "200 g white miso", hidden: false });
+  assert.equal(r.body.overrides[`${week}|tofu`].hidden, true);
+  // Another user can't touch these.
+  const b = client();
+  await b("POST", "/api/auth/register", { email: "other@example.com", password: "password1" });
+  r = await b("PATCH", `/api/shop/extras/${id}`, { text: "hijack" });
+  assert.equal(r.status, 404);
+  // Restore and delete.
+  await a("PUT", "/api/shop/overrides", { key: `${week}|miso`, text: null });
+  await a("DELETE", `/api/shop/extras/${id}`);
+  r = await a("GET", "/api/state");
+  assert.equal(r.body.extras[week], undefined);
+  assert.equal(r.body.overrides[`${week}|miso`], undefined);
+});
+
+test("shopping list: item photos follow the item name and survive photo cleanup", { skip }, async () => {
+  const a = client(), b = client();
+  // Sign-ups are rate limited per address, so reuse the two accounts from the previous test.
+  await a("POST", "/api/auth/login", { email: "shopper@example.com", password: "password1" });
+  await b("POST", "/api/auth/login", { email: "other@example.com", password: "password1" });
+  const mine = (await a("POST", "/api/photos", undefined, { raw: JPEG, type: "image/jpeg" })).body.id;
+  const theirs = (await b("POST", "/api/photos", undefined, { raw: JPEG, type: "image/jpeg" })).body.id;
+  let r = await a("PUT", "/api/shop/photos", { name: " Milk ", photo: mine });
+  assert.equal(r.status, 200);
+  r = await a("PUT", "/api/shop/photos", { name: "eggs", photo: theirs });
+  assert.equal(r.status, 400);
+  r = await a("GET", "/api/state");
+  assert.deepEqual(r.body.itemPhotos, { milk: mine });
+  // Old enough to be cleaned up, but in use: it must stay.
+  await sql`update photos set created_at = now() - interval '3 days' where id = ${mine}`;
+  const { purgeOrphanPhotos } = await import("../src/routes/recipes.js");
+  await purgeOrphanPhotos();
+  r = await a("GET", `/api/photos/${mine}`);
+  assert.equal(r.status, 200);
+  await a("PUT", "/api/shop/photos", { name: "milk", photo: null });
+  r = await a("GET", "/api/state");
+  assert.deepEqual(r.body.itemPhotos, {});
+});
+
+test("account picture: own photo, Gravatar setting, and cleanup keeps it", { skip }, async () => {
+  const a = client(), b = client();
+  await a("POST", "/api/auth/login", { email: "shopper@example.com", password: "password1" });
+  await b("POST", "/api/auth/login", { email: "other@example.com", password: "password1" });
+  let r = await a("GET", "/api/me");
+  assert.deepEqual(r.body.user.avatar, { photo: null, source: null, gravatar: true, gravatarAvailable: false });
+  const mine = (await a("POST", "/api/photos", undefined, { raw: JPEG, type: "image/jpeg" })).body.id;
+  const theirs = (await b("POST", "/api/photos", undefined, { raw: JPEG, type: "image/jpeg" })).body.id;
+  r = await a("PUT", "/api/me/avatar", { photo: theirs });
+  assert.equal(r.status, 400);
+  r = await a("PUT", "/api/me/avatar", { photo: mine, gravatar: false });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.user.avatar, { photo: mine, source: "photo", gravatar: false, gravatarAvailable: false });
+  await sql`update photos set created_at = now() - interval '3 days' where id = ${mine}`;
+  const { purgeOrphanPhotos } = await import("../src/routes/recipes.js");
+  await purgeOrphanPhotos();
+  assert.equal((await a("GET", `/api/photos/${mine}`)).status, 200);
+  // Removing the picture deletes the photo.
+  r = await a("PUT", "/api/me/avatar", { photo: null, gravatar: true });
+  assert.equal(r.body.user.avatar.photo, null);
+  assert.equal((await a("GET", `/api/photos/${mine}`)).status, 404);
 });
